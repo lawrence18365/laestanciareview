@@ -319,52 +319,17 @@ export type ExtraSection = {
   costoPP?: number;
 };
 
-export type BarraDestiladosTier = 'nacional' | 'premium';
-
-export type BarraDestiladosState = {
-  activo: boolean;
-  tier: BarraDestiladosTier;
-  bracket: 'corta' | 'larga';
-  tarifas: { nacional: { corta: number; larga: number }; premium: { corta: number; larga: number } };
-  tarifaBartender: number;
-};
-
 export const BARRA_TARIFA_MINIMA = 300;
 
-export const BARRA_DESTILADOS_TIERS = {
-  nacional: {
-    nombre: 'Barra Nacional',
-    bullets: [
-      'Tequila, ron, whisky y mezcal nacionales',
-      'Derechos o preparados',
-      'Paloma, cuba, mojito, margarita',
-      'Mezcladores, hielo y garnish (refrescos, jugos, limón)',
-    ],
-  },
-  premium: {
-    nombre: 'Barra Premium',
-    bullets: [
-      'Tequila, ron, whisky y mezcal premium',
-      'Derechos o preparados',
-      'Paloma, cuba, mojito, margarita',
-      'Mezcladores, hielo y garnish (refrescos, jugos, limón)',
-    ],
-  },
-} as const;
+export const BARRA_DESTILADOS_BULLETS = [
+  'Hasta 3 bebidas por persona',
+  'Ron, tequila, whisky y ginebra',
+  'Derechos, con mezclador o en coctel preparado en barra',
+  'Evento de 2 a 3 horas',
+] as const;
 
-export const BARRA_TARIFAS_DEFAULT = {
-  nacional: { corta: 395, larga: 595 },
-  premium: { corta: 0, larga: 0 },
-} as const;
-
-// Tarifas premium pendientes de confirmación.
-export const EMPTY_BARRA_DESTILADOS: BarraDestiladosState = {
-  activo: false,
-  tier: 'nacional',
-  bracket: 'corta',
-  tarifas: { nacional: { ...BARRA_TARIFAS_DEFAULT.nacional }, premium: { ...BARRA_TARIFAS_DEFAULT.premium } },
-  tarifaBartender: 0,
-};
+export type BarraDestiladosState = { activo: boolean; tarifaPP: number };
+export const EMPTY_BARRA_DESTILADOS: BarraDestiladosState = { activo: false, tarifaPP: 395 };
 
 export type OpcionesState = {
   sopas: string[];
@@ -740,28 +705,14 @@ export type QuoteConfig = {
 };
 
 function migrateBarraState(value: unknown): BarraDestiladosState {
-  const fresh = (): BarraDestiladosState => ({
-    ...EMPTY_BARRA_DESTILADOS,
-    tarifas: { nacional: { ...EMPTY_BARRA_DESTILADOS.tarifas.nacional }, premium: { ...EMPTY_BARRA_DESTILADOS.tarifas.premium } },
-  });
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return fresh();
-  const raw = value as Record<string, unknown>;
-  const rawTarifas = raw.tarifas && typeof raw.tarifas === 'object' && !Array.isArray(raw.tarifas)
-    ? raw.tarifas as Record<string, unknown> : {};
-  if (
-    'horas' in raw || typeof raw.tarifas === 'number' ||
-    typeof rawTarifas.nacional === 'number' || typeof rawTarifas.premium === 'number'
-  ) return fresh();
-  const base = fresh();
-  const tarifas = rawTarifas as Partial<BarraDestiladosState['tarifas']>;
-  return {
-    ...base,
-    ...(raw as Partial<BarraDestiladosState>),
-    tarifas: {
-      nacional: { ...base.tarifas.nacional, ...(tarifas.nacional ?? {}) },
-      premium: { ...base.tarifas.premium, ...(tarifas.premium ?? {}) },
-    },
-  };
+  const raw = value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
+  const fresh = { ...EMPTY_BARRA_DESTILADOS, ...(typeof raw.activo === 'boolean' ? { activo: raw.activo } : {}) };
+  const keys = Reflect.ownKeys(raw);
+  if (keys.length === 2 && keys.includes('activo') && keys.includes('tarifaPP') &&
+      typeof raw.activo === 'boolean' && typeof raw.tarifaPP === 'number' && Number.isFinite(raw.tarifaPP)) {
+    return { activo: raw.activo, tarifaPP: raw.tarifaPP };
+  }
+  return fresh;
 }
 
 // Backfills fields added in newer schemas onto a config loaded from the DB.
@@ -812,7 +763,7 @@ export function emptyConfig(modo: QuoteModo = 'opciones'): QuoteConfig {
     asado: { ...EMPTY_ASADO, cantidades: {}, dishVariants: {} },
     carta: { ...EMPTY_CARTA, cantidades: {}, parrillaSides: {}, dishVariants: {} },
     extraSections: [],
-    barraDestilados: { ...EMPTY_BARRA_DESTILADOS, tarifas: { nacional: { ...EMPTY_BARRA_DESTILADOS.tarifas.nacional }, premium: { ...EMPTY_BARRA_DESTILADOS.tarifas.premium } } },
+    barraDestilados: { ...EMPTY_BARRA_DESTILADOS },
     terms: DEFAULT_TERMS,
   };
 }
@@ -867,41 +818,20 @@ export function extraSectionsPP(config: QuoteConfig): number {
 
 export type BarraDestiladosPricing = {
   activo: boolean;
-  tier: BarraDestiladosTier;
-  bracket: 'corta' | 'larga';
   personas: number;
   tarifaPP: number;
-  barTotal: number;
-  bartenders: number;
-  tarifaBartender: number;
-  bartenderTotal: number;
   total: number;
 };
 
 export function computeBarraDestilados(config: QuoteConfig): BarraDestiladosPricing {
-  const state = { ...EMPTY_BARRA_DESTILADOS, ...(config.barraDestilados ?? {}) };
-  const tarifas = {
-    nacional: { ...EMPTY_BARRA_DESTILADOS.tarifas.nacional, ...(config.barraDestilados?.tarifas?.nacional ?? {}) },
-    premium: { ...EMPTY_BARRA_DESTILADOS.tarifas.premium, ...(config.barraDestilados?.tarifas?.premium ?? {}) },
-  };
+  const state = migrateBarraState(config.barraDestilados);
   const personas = Math.max(0, config.evento?.personas ?? 0);
-  const bartenders = Math.ceil(personas / 50);
-  const rawTarifaPP = tarifas[state.tier]?.[state.bracket] || 0;
-  const tarifaPP = state.activo && rawTarifaPP > 0 ? Math.max(BARRA_TARIFA_MINIMA, rawTarifaPP) : 0;
-  const tarifaBartender = state.activo ? (state.tarifaBartender || 0) : 0;
-  const barTotal = state.activo ? personas * tarifaPP : 0;
-  const bartenderTotal = state.activo ? bartenders * tarifaBartender : 0;
+  const tarifaPP = state.activo && state.tarifaPP > 0 ? Math.max(BARRA_TARIFA_MINIMA, state.tarifaPP) : 0;
   return {
     activo: state.activo,
-    tier: state.tier,
-    bracket: state.bracket,
     personas,
     tarifaPP,
-    barTotal,
-    bartenders,
-    tarifaBartender,
-    bartenderTotal,
-    total: barTotal + bartenderTotal,
+    total: state.activo ? personas * tarifaPP : 0,
   };
 }
 
@@ -940,8 +870,6 @@ export type PricingResult = {
   precioTotalFinal: number;
   // Inclusive total per person, retained for internal pricing and lists.
   precioFinalPP: number;
-  // Client-facing per-person amount with bartender subtotal removed before service and tax.
-  precioFinalPPSinBartenders: number;
   gananciaBruta: number;
   margenPct: number;
 };
@@ -1038,8 +966,6 @@ export function computePricing(config: QuoteConfig): PricingResult {
   const ivaAmt = ivaIncluido ? 0 : conServicio * ivaPct();
   const precioTotalFinal = conServicio + ivaAmt;
   const precioFinalPP = precioTotalFinal / personas;
-  const subtotalSinBartenders = subtotalVenta - barra.bartenderTotal;
-  const finalSinBartenders = (servicioActivo ? subtotalSinBartenders * (1 + servicePct()) : subtotalSinBartenders) * (ivaIncluido ? 1 : 1 + ivaPct());
   const gananciaBruta = subtotalVenta - costoTotal;
   const margenPct = subtotalVenta > 0 ? Math.round((gananciaBruta / subtotalVenta) * 100) : 0;
 
@@ -1052,7 +978,6 @@ export function computePricing(config: QuoteConfig): PricingResult {
     ivaAmt,
     precioTotalFinal,
     precioFinalPP,
-    precioFinalPPSinBartenders: barra.bartenderTotal === 0 ? precioFinalPP : finalSinBartenders / personas,
     gananciaBruta,
     margenPct,
   };
@@ -1073,10 +998,7 @@ export function computePricing(config: QuoteConfig): PricingResult {
 //   pricePP = final / personas
 export type TierPricing = {
   letra: string;
-  /** Inclusive per-person amount used internally, including bartenders. */
   pricePP: number;
-  /** Client-facing per-person amount with bartenders removed before service and tax. */
-  pricePPSinBartenders: number;
   total: number;
 };
 
@@ -1091,22 +1013,17 @@ export function computeTierPricing(config: QuoteConfig): TierPricing[] {
   );
   const barra = computeBarraDestilados(config);
   const barraPP = barra.total / personas;
-  const barraPPNoBartenders = barra.barTotal / personas;
   const { incluyeIVA, incluyeServicio } = config.opciones;
 
   return config.opciones.tiers
     .filter((t) => (t.precio || 0) > 0)
     .map((t) => {
       const base = ((t.precio || 0) + extraVentaPP + bebidaPP + barraPP) * personas;
-      const baseSinBartenders = ((t.precio || 0) + extraVentaPP + bebidaPP + barraPPNoBartenders) * personas;
       const conServicio = incluyeServicio ? base * (1 + servicePct()) : base;
       const final = incluyeIVA ? conServicio : conServicio * (1 + ivaPct());
-      const conServicioSinBartenders = incluyeServicio ? baseSinBartenders * (1 + servicePct()) : baseSinBartenders;
-      const finalSinBartenders = incluyeIVA ? conServicioSinBartenders : conServicioSinBartenders * (1 + ivaPct());
       return {
         letra: t.letra,
         pricePP: final / personas,
-        pricePPSinBartenders: finalSinBartenders / personas,
         total: final,
       };
     });

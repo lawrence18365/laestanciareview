@@ -47,7 +47,7 @@ beforeAll(async () => {
           config.evento.personas = surface === 'builder-bar' ? 120 : 80;
           config.modo = mode;
           if (surface === 'builder-bar') {
-            config.barraDestilados = { activo: true, tier: 'nacional', bracket: 'corta', tarifas: { nacional: { corta: 395, larga: 595 }, premium: { corta: 0, larga: 0 } }, tarifaBartender: 900 };
+            config.barraDestilados = { activo: true, tarifaPP: 395 };
             config.opciones = { ...config.opciones, tiers: config.opciones.tiers.map((tier, i) => i === 0 ? { ...tier, precio: 1000 } : tier), bebidas: 'barra-libre-sin-alcohol' };
           }
           if (holidaySaved) {
@@ -406,59 +406,62 @@ describe('quote layout in WebKit', () => {
     } finally { await page.close(); }
   });
 
-  for (const [width, height] of [[810, 1080], [390, 844]]) {
-    it(`edits and persists active barra de destilados at ${width}px`, async () => {
-      const page = await fixture(width, height, 'builder-bar', true, 'opciones');
-      await page.evaluate(() => {
-        window.__quoteSaveRequests = [];
-        window.fetch = async (input, init) => {
-          const payload = JSON.parse(String(init?.body ?? '{}'));
-          window.__quoteSaveRequests.push({ url: String(input), method: init?.method, configJson: payload.configJson });
-          return new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } });
-        };
-      });
-      try {
-        const card = page.locator('[aria-labelledby="barra-destilados-title"]');
-        expect(await card.getByText('Tarifa pendiente').count()).toBe(0);
-        await card.getByRole('button', { name: 'Premium' }).click();
-        await card.getByLabel('Tarifa premium corta').fill('');
-        expect(await card.getByText('Tarifa pendiente').count()).toBe(1);
-        await card.getByLabel('Tarifa premium corta').fill('250');
-        expect(await card.getByText('Mínimo $300').count()).toBe(1);
-        await card.getByLabel('Tarifa premium corta').blur();
-        expect(await card.getByLabel('Tarifa premium corta').inputValue()).toBe('300');
-        await card.getByRole('button', { name: 'Nacional' }).click();
-        expect(await card.getByLabel('Tarifa premium corta').inputValue()).toBe('300');
-        await card.getByLabel('Activar barra').uncheck();
-        expect(await page.getByText('Barra Nacional').count()).toBe(0);
-        await card.getByLabel('Activar barra').check();
-        expect(await card.getByLabel('Tarifa premium corta').inputValue()).toBe('300');
-        await page.locator('.cb-tabs .tab').filter({ hasText: /^Plantillas$/ }).click();
-        const guests = page.getByPlaceholder('Ej. 80');
-        await guests.fill('51');
-        await page.locator('.cb-tabs .tab').filter({ hasText: /^Constructor$/ }).click();
-        expect(await page.getByText('2 bartenders × $900 = $1,800').count()).toBeGreaterThan(0);
-        await page.locator('.cb-tabs .tab').filter({ hasText: /^Plantillas$/ }).click();
-        await guests.fill('120');
-        await page.locator('.cb-tabs .tab').filter({ hasText: /^Constructor$/ }).click();
-        await card.getByRole('button', { name: '4–5 h' }).click();
-        expect(await card.getByText('120 invitados × $595 = $71,400').count()).toBe(1);
-        expect(await page.getByText('3 bartenders × $900 = $2,700').count()).toBeGreaterThan(0);
-        expect(await page.locator('.col-summary').getByText('3 bartenders').count()).toBe(1);
-        expect(await page.locator('.col-summary').getByText('$2,700').count()).toBe(1);
-        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-        await page.locator('.cb-save-btn').click();
-        await expect.poll(() => page.evaluate(() => window.__quoteSaveRequests.length)).toBe(1);
-        expect(await page.evaluate(() => window.__quoteSaveRequests[0].configJson)).toMatchObject({
-          barraDestilados: { activo: true, tier: 'nacional', bracket: 'larga', tarifas: { nacional: { corta: 395, larga: 595 }, premium: { corta: 300, larga: 0 } }, tarifaBartender: 900 },
-          opciones: { bebidas: 'barra-libre-sin-alcohol' },
-        });
-        await page.locator('.cb-tabs .tab').filter({ hasText: /^Vista cliente$/ }).click();
-        expect(await page.getByText('Barra Nacional').count()).toBe(1);
-        expect(await page.getByText('4–5 horas · 120 invitados').count()).toBe(1);
-      } finally { await page.close(); }
+  it('edits and persists active Barra Nacional at 390px', async () => {
+    const width = 390;
+    const page = await fixture(width, 844, 'builder-bar', true, 'opciones');
+    await page.evaluate(() => {
+      window.__quoteSaveRequests = [];
+      window.fetch = async (input, init) => {
+        const payload = JSON.parse(String(init?.body ?? '{}'));
+        window.__quoteSaveRequests.push({ url: String(input), method: init?.method, configJson: payload.configJson });
+        return new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } });
+      };
     });
-  }
+    try {
+      const card = page.locator('[aria-labelledby="barra-destilados-title"]');
+      const toggle = card.getByRole('checkbox', { name: 'Barra Nacional' });
+      const rate = card.getByLabel('Precio por persona');
+      expect(await card.getByText('Mínimo $300').count()).toBe(1);
+      expect(await card.getByText('120 invitados × $395 = $47,400').count()).toBe(1);
+      await rate.fill('250');
+      await rate.blur();
+      expect(await rate.inputValue()).toBe('300');
+      await rate.fill('0');
+      expect(await card.getByText('120 invitados × $0 = $0').count()).toBe(1);
+      await toggle.uncheck();
+      expect(await page.locator('.col-summary').getByText('Barra Nacional').count()).toBe(0);
+      await page.locator('.cb-tabs .tab').filter({ hasText: /^Vista cliente$/ }).click();
+      expect(await page.locator('.quote-doc').getByText('Barra Nacional').count()).toBe(0);
+      await page.locator('.cb-tabs .tab').filter({ hasText: /^Constructor$/ }).click();
+      const guests = page.getByPlaceholder('Ej. 80');
+      await page.locator('.cb-tabs .tab').filter({ hasText: /^Plantillas$/ }).click();
+      await guests.fill('51');
+      await page.locator('.cb-tabs .tab').filter({ hasText: /^Constructor$/ }).click();
+      await toggle.check();
+      await rate.fill('395');
+      expect(await card.getByText('51 invitados × $395 = $20,145').count()).toBe(1);
+      await page.locator('.cb-tabs .tab').filter({ hasText: /^Plantillas$/ }).click();
+      await guests.fill('120');
+      await page.locator('.cb-tabs .tab').filter({ hasText: /^Constructor$/ }).click();
+      await rate.fill('420');
+      expect(await card.getByText('120 invitados × $420 = $50,400').count()).toBe(1);
+      const controlSizes = await card.locator('input').evaluateAll((els) => els.map((el) => {
+        const rect = el.getBoundingClientRect();
+        return { width: rect.width, height: rect.height };
+      }));
+      expect(controlSizes.every((size) => size.width >= 40 && size.height >= 40 && size.width <= width)).toBe(true);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      await page.locator('.cb-save-btn').click();
+      await expect.poll(() => page.evaluate(() => window.__quoteSaveRequests.length)).toBe(1);
+      expect(await page.evaluate(() => window.__quoteSaveRequests[0].configJson)).toMatchObject({
+        barraDestilados: { activo: true, tarifaPP: 420 },
+        opciones: { bebidas: 'barra-libre-sin-alcohol' },
+      });
+      await page.locator('.cb-tabs .tab').filter({ hasText: /^Vista cliente$/ }).click();
+      expect(await page.locator('.quote-doc').getByText('Barra Nacional').count()).toBe(1);
+      expect(await page.getByText('120 invitados').count()).toBe(1);
+    } finally { await page.close(); }
+  });
 
   it('restores the frozen phone Vista Cliente main padding and content width', async () => {
     // WebKit reserves 4px for its scrollbar, so 394px outer yields a 390px CSS viewport.
