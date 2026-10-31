@@ -11,6 +11,9 @@ import {
   TEMPLATES,
   computePricing,
   computeTierPricing,
+  computeBarraDestilados,
+  BARRA_DESTILADOS_BULLETS,
+  BARRA_TARIFA_MINIMA,
   dishById,
   eligibleIncludedSides,
   emptyConfig,
@@ -23,6 +26,7 @@ import {
   type QuoteCategoria,
   type QuoteConfig,
   type QuoteTemplate,
+  type BarraDestiladosState,
 } from '@/lib/quote-data';
 
 // Default included side seeded when a Parrilla cut lands in the quote via
@@ -98,6 +102,7 @@ export default function QuoteBuilderV2({
   }, [quoteId, quoteNumber]);
 
   const pricing = useMemo(() => computePricing(config), [config]);
+  const barraPricing = useMemo(() => computeBarraDestilados(config), [config]);
 
   const modoLabel = useMemo(() => {
     switch (config.modo) {
@@ -132,6 +137,17 @@ export default function QuoteBuilderV2({
 
   const patchCarta = useCallback((patch: Partial<QuoteConfig['carta']>) => {
     setConfig((c) => ({ ...c, carta: { ...c.carta, ...patch } }));
+    setSaved(false);
+  }, []);
+
+  const patchBarra = useCallback((patch: Partial<BarraDestiladosState>) => {
+    setConfig((c) => ({
+      ...c,
+      barraDestilados: {
+        ...(c.barraDestilados ?? emptyConfig().barraDestilados!),
+        ...patch,
+      },
+    }));
     setSaved(false);
   }, []);
 
@@ -787,6 +803,7 @@ export default function QuoteBuilderV2({
 
           <div className="grid-12">
             <div className="col-builder" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+              <BarraDestiladosCard config={config} onChange={patchBarra} />
               {config.modo === 'individual' && (
                 <IndividualMode
                   config={config}
@@ -857,6 +874,7 @@ export default function QuoteBuilderV2({
                   <p className="mini" style={{ marginBottom: 12 }}>{isAdmin ? 'Resumen interno' : 'Resumen'}</p>
                   <div>
                     <SummaryRow label="Personas" value={String(config.evento.personas)} />
+                    {barraPricing.activo && <SummaryRow label="Barra Nacional" value={fmtMXN(barraPricing.total)} />}
                     {isAdmin && <SummaryRow label="Costo total estimado" value={fmtMXN(pricing.costoTotal)} />}
                     {isAdmin && <SummaryRow label="Subtotal venta" value={fmtMXN(pricing.subtotalVenta)} />}
                     {isAdmin && pricing.servicioActivo && <SummaryRow label="+ Servicio 15%" value={fmtMXN(pricing.servicioAmt)} />}
@@ -1073,6 +1091,36 @@ function IvaServicioToggles({
         Sumar 15% servicio
       </label>
     </div>
+  );
+}
+
+function BarraDestiladosCard({
+  config,
+  onChange,
+}: {
+  config: QuoteConfig;
+  onChange: (patch: Partial<BarraDestiladosState>) => void;
+}) {
+  const state = config.barraDestilados ?? emptyConfig().barraDestilados!;
+  const barra = computeBarraDestilados(config);
+  return (
+    <section className="card" style={{ padding: 16 }} aria-labelledby="barra-destilados-title">
+      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+        <h3 id="barra-destilados-title" className="cb-heading-md" style={{ margin: 0 }}>Barra Nacional</h3>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 44, cursor: 'pointer' }}>
+          <input type="checkbox" aria-label="Barra Nacional" style={{ width: 40, minWidth: 40, height: 40, flexShrink: 0 }} checked={state.activo} onChange={(e) => onChange({ activo: e.target.checked })} />
+          <span className="small">Agregar</span>
+        </label>
+      </div>
+      <ul className="small" style={{ margin: '8px 0', paddingLeft: 20 }}>
+        {BARRA_DESTILADOS_BULLETS.map((bullet) => <li key={bullet}>{bullet}</li>)}
+      </ul>
+      <label className="small" style={{ display: 'grid', gap: 5 }}>
+        <span>Precio por persona <span className="mini">Mínimo {fmtMXN(BARRA_TARIFA_MINIMA)}</span></span>
+        <input type="number" style={{ minHeight: 40, width: '100%', maxWidth: '100%', minWidth: 0, boxSizing: 'border-box' }} min="0" step="1" inputMode="numeric" value={state.tarifaPP} onChange={(e) => onChange({ tarifaPP: Math.max(0, Number(e.target.value) || 0) })} onBlur={(e) => { const n = Number(e.target.value) || 0; if (n > 0 && n < BARRA_TARIFA_MINIMA) onChange({ tarifaPP: BARRA_TARIFA_MINIMA }); }} aria-label="Precio por persona" />
+      </label>
+      <p className="small" style={{ margin: '12px 0 0' }}><span className="num">{barra.personas}</span> invitados × <span className="num">{fmtMXN(barra.tarifaPP)}</span> = <strong className="num">{fmtMXN(barra.total)}</strong></p>
+    </section>
   );
 }
 

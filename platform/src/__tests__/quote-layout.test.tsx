@@ -44,8 +44,12 @@ beforeAll(async () => {
         window.__quoteLayout = { render: (surface, saved = false, mode = 'individual', holidaySaved = false) => {
           const config = emptyConfig();
           config.evento.cliente = 'Coordinación de Celebraciones y Eventos de Prueba del Bajío';
-          config.evento.personas = 80;
+          config.evento.personas = surface === 'builder-bar' ? 120 : 80;
           config.modo = mode;
+          if (surface === 'builder-bar') {
+            config.barraDestilados = { activo: true, tarifaPP: 395 };
+            config.opciones = { ...config.opciones, tiers: config.opciones.tiers.map((tier, i) => i === 0 ? { ...tier, precio: 1000 } : tier), bebidas: 'barra-libre-sin-alcohol' };
+          }
           if (holidaySaved) {
             config.templateId = 'fiestas-menu-1';
             config.indiv = { ...config.indiv, postres: ['po1'], bebidas: 'a-la-carta', precioPP: 950, costoPP: 399 };
@@ -399,6 +403,63 @@ describe('quote layout in WebKit', () => {
       const targets = await page.locator('main .operator-chrome button').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
       expect(targets.every((height) => height >= 44)).toBe(true);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(811);
+    } finally { await page.close(); }
+  });
+
+  it('edits and persists active Barra Nacional at 390px', async () => {
+    const width = 390;
+    const page = await fixture(width, 844, 'builder-bar', true, 'opciones');
+    await page.evaluate(() => {
+      window.__quoteSaveRequests = [];
+      window.fetch = async (input, init) => {
+        const payload = JSON.parse(String(init?.body ?? '{}'));
+        window.__quoteSaveRequests.push({ url: String(input), method: init?.method, configJson: payload.configJson });
+        return new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } });
+      };
+    });
+    try {
+      const card = page.locator('[aria-labelledby="barra-destilados-title"]');
+      const toggle = card.getByRole('checkbox', { name: 'Barra Nacional' });
+      const rate = card.getByLabel('Precio por persona');
+      expect(await card.getByText('Mínimo $300').count()).toBe(1);
+      expect(await card.getByText('120 invitados × $395 = $47,400').count()).toBe(1);
+      await rate.fill('250');
+      await rate.blur();
+      expect(await rate.inputValue()).toBe('300');
+      await rate.fill('0');
+      expect(await card.getByText('120 invitados × $0 = $0').count()).toBe(1);
+      await toggle.uncheck();
+      expect(await page.locator('.col-summary').getByText('Barra Nacional').count()).toBe(0);
+      await page.locator('.cb-tabs .tab').filter({ hasText: /^Vista cliente$/ }).click();
+      expect(await page.locator('.quote-doc').getByText('Barra Nacional').count()).toBe(0);
+      await page.locator('.cb-tabs .tab').filter({ hasText: /^Constructor$/ }).click();
+      const guests = page.getByPlaceholder('Ej. 80');
+      await page.locator('.cb-tabs .tab').filter({ hasText: /^Plantillas$/ }).click();
+      await guests.fill('51');
+      await page.locator('.cb-tabs .tab').filter({ hasText: /^Constructor$/ }).click();
+      await toggle.check();
+      await rate.fill('395');
+      expect(await card.getByText('51 invitados × $395 = $20,145').count()).toBe(1);
+      await page.locator('.cb-tabs .tab').filter({ hasText: /^Plantillas$/ }).click();
+      await guests.fill('120');
+      await page.locator('.cb-tabs .tab').filter({ hasText: /^Constructor$/ }).click();
+      await rate.fill('420');
+      expect(await card.getByText('120 invitados × $420 = $50,400').count()).toBe(1);
+      const controlSizes = await card.locator('input').evaluateAll((els) => els.map((el) => {
+        const rect = el.getBoundingClientRect();
+        return { width: rect.width, height: rect.height };
+      }));
+      expect(controlSizes.every((size) => size.width >= 40 && size.height >= 40 && size.width <= width)).toBe(true);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      await page.locator('.cb-save-btn').click();
+      await expect.poll(() => page.evaluate(() => window.__quoteSaveRequests.length)).toBe(1);
+      expect(await page.evaluate(() => window.__quoteSaveRequests[0].configJson)).toMatchObject({
+        barraDestilados: { activo: true, tarifaPP: 420 },
+        opciones: { bebidas: 'barra-libre-sin-alcohol' },
+      });
+      await page.locator('.cb-tabs .tab').filter({ hasText: /^Vista cliente$/ }).click();
+      expect(await page.locator('.quote-doc').getByText('Barra Nacional').count()).toBe(1);
+      expect(await page.getByText('120 invitados').count()).toBe(1);
     } finally { await page.close(); }
   });
 

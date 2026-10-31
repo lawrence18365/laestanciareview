@@ -319,6 +319,18 @@ export type ExtraSection = {
   costoPP?: number;
 };
 
+export const BARRA_TARIFA_MINIMA = 300;
+
+export const BARRA_DESTILADOS_BULLETS = [
+  'Hasta 3 bebidas por persona',
+  'Ron, tequila, whisky y ginebra',
+  'Derechos, con mezclador o en coctel preparado en barra',
+  'Evento de 2 a 3 horas',
+] as const;
+
+export type BarraDestiladosState = { activo: boolean; tarifaPP: number };
+export const EMPTY_BARRA_DESTILADOS: BarraDestiladosState = { activo: false, tarifaPP: 395 };
+
 export type OpcionesState = {
   sopas: string[];
   tiers: TierState[];
@@ -686,16 +698,26 @@ export type QuoteConfig = {
   // appended to any quote regardless of mode. Renders at top of menu in
   // Vista Cliente; precioPP rolls into per-pp total. Empty/missing = none.
   extraSections?: ExtraSection[];
+  barraDestilados?: BarraDestiladosState;
   templateId?: string;
   folio?: string;
   terms?: string;
 };
 
+function migrateBarraState(value: unknown): BarraDestiladosState {
+  const raw = value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
+  const fresh = { ...EMPTY_BARRA_DESTILADOS, ...(typeof raw.activo === 'boolean' ? { activo: raw.activo } : {}) };
+  const keys = Reflect.ownKeys(raw);
+  if (keys.length === 2 && keys.includes('activo') && keys.includes('tarifaPP') &&
+      typeof raw.activo === 'boolean' && typeof raw.tarifaPP === 'number' && Number.isFinite(raw.tarifaPP)) {
+    return { activo: raw.activo, tarifaPP: raw.tarifaPP };
+  }
+  return fresh;
+}
+
 // Backfills fields added in newer schemas onto a config loaded from the DB.
-// Quotes saved before these maps existed have them undefined — coerce to
-// empty maps so downstream code can read them without nullchecks. Also
-// remaps legacy bebida ids ('completo', 'sin-alcohol') to their post-2026
-// successors so existing quotes don't render with undefined packages.
+// Quotes saved before these maps existed have them undefined, so coerce them
+// to empty maps. Also remaps legacy beverage IDs so saved quotes keep rendering.
 export function migrateConfig(c: QuoteConfig): QuoteConfig {
   return {
     ...c,
@@ -723,6 +745,7 @@ export function migrateConfig(c: QuoteConfig): QuoteConfig {
       dishVariants: c.carta?.dishVariants ?? {},
     },
     extraSections: c.extraSections ?? [],
+    barraDestilados: migrateBarraState(c.barraDestilados),
   };
 }
 
@@ -740,6 +763,7 @@ export function emptyConfig(modo: QuoteModo = 'opciones'): QuoteConfig {
     asado: { ...EMPTY_ASADO, cantidades: {}, dishVariants: {} },
     carta: { ...EMPTY_CARTA, cantidades: {}, parrillaSides: {}, dishVariants: {} },
     extraSections: [],
+    barraDestilados: { ...EMPTY_BARRA_DESTILADOS },
     terms: DEFAULT_TERMS,
   };
 }
@@ -792,6 +816,25 @@ export function extraSectionsPP(config: QuoteConfig): number {
   return (config.extraSections ?? []).reduce((sum, s) => sum + (s.precioPP || 0), 0);
 }
 
+export type BarraDestiladosPricing = {
+  activo: boolean;
+  personas: number;
+  tarifaPP: number;
+  total: number;
+};
+
+export function computeBarraDestilados(config: QuoteConfig): BarraDestiladosPricing {
+  const state = migrateBarraState(config.barraDestilados);
+  const personas = Math.max(0, config.evento?.personas ?? 0);
+  const tarifaPP = state.activo && state.tarifaPP > 0 ? Math.max(BARRA_TARIFA_MINIMA, state.tarifaPP) : 0;
+  return {
+    activo: state.activo,
+    personas,
+    tarifaPP,
+    total: state.activo ? personas * tarifaPP : 0,
+  };
+}
+
 export function newExtraSectionId(): string {
   return 'sec-' + Math.random().toString(36).slice(2, 9);
 }
@@ -825,6 +868,7 @@ export type PricingResult = {
   ivaIncluido: boolean;
   ivaAmt: number;
   precioTotalFinal: number;
+  // Inclusive total per person, retained for internal pricing and lists.
   precioFinalPP: number;
   gananciaBruta: number;
   margenPct: number;
@@ -848,6 +892,7 @@ export function computePricing(config: QuoteConfig): PricingResult {
   const sections = config.extraSections ?? [];
   const extraVentaPP = sections.reduce((sum, s) => sum + (s.precioPP || 0), 0);
   const extraCostoPP = sections.reduce((sum, s) => sum + (s.costoPP || 0), 0);
+  const barra = computeBarraDestilados(config);
 
   let costoTotal = 0;
   let subtotalVenta = 0;
@@ -913,6 +958,9 @@ export function computePricing(config: QuoteConfig): PricingResult {
     servicioActivo = carta.incluyeServicio;
   }
 
+  subtotalVenta += barra.total;
+  costoTotal += barra.total * 0.4;
+
   const servicioAmt = servicioActivo ? subtotalVenta * servicePct() : 0;
   const conServicio = subtotalVenta + servicioAmt;
   const ivaAmt = ivaIncluido ? 0 : conServicio * ivaPct();
@@ -948,7 +996,11 @@ export function computePricing(config: QuoteConfig): PricingResult {
 //   conServicio = base × (servicioActivo ? 1.15 : 1)
 //   final = conServicio × (ivaIncluido ? 1 : 1.16)
 //   pricePP = final / personas
-export type TierPricing = { letra: string; pricePP: number; total: number };
+export type TierPricing = {
+  letra: string;
+  pricePP: number;
+  total: number;
+};
 
 export function computeTierPricing(config: QuoteConfig): TierPricing[] {
   if (config.modo !== 'opciones') return [];
@@ -959,12 +1011,14 @@ export function computeTierPricing(config: QuoteConfig): TierPricing[] {
     (sum, s) => sum + (s.precioPP || 0),
     0,
   );
+  const barra = computeBarraDestilados(config);
+  const barraPP = barra.total / personas;
   const { incluyeIVA, incluyeServicio } = config.opciones;
 
   return config.opciones.tiers
     .filter((t) => (t.precio || 0) > 0)
     .map((t) => {
-      const base = ((t.precio || 0) + extraVentaPP + bebidaPP) * personas;
+      const base = ((t.precio || 0) + extraVentaPP + bebidaPP + barraPP) * personas;
       const conServicio = incluyeServicio ? base * (1 + servicePct()) : base;
       const final = incluyeIVA ? conServicio : conServicio * (1 + ivaPct());
       return {
