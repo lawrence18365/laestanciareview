@@ -324,15 +324,16 @@ export type BarraDestiladosTier = 'nacional' | 'premium';
 export type BarraDestiladosState = {
   activo: boolean;
   tier: BarraDestiladosTier;
-  horas: 3 | 4 | 5;
-  tarifas: { nacional: number; premium: number };
+  bracket: 'corta' | 'larga';
+  tarifas: { nacional: { corta: number; larga: number }; premium: { corta: number; larga: number } };
   tarifaBartender: number;
 };
+
+export const BARRA_TARIFA_MINIMA = 300;
 
 export const BARRA_DESTILADOS_TIERS = {
   nacional: {
     nombre: 'Barra Nacional',
-    tarifaPPHora: 0,
     bullets: [
       'Tequila, ron, whisky y mezcal nacionales',
       'Derechos o preparados',
@@ -342,7 +343,6 @@ export const BARRA_DESTILADOS_TIERS = {
   },
   premium: {
     nombre: 'Barra Premium',
-    tarifaPPHora: 0,
     bullets: [
       'Tequila, ron, whisky y mezcal premium',
       'Derechos o preparados',
@@ -352,12 +352,17 @@ export const BARRA_DESTILADOS_TIERS = {
   },
 } as const;
 
-// Tarifas en 0 hasta recibir las tarifas reales.
+export const BARRA_TARIFAS_DEFAULT = {
+  nacional: { corta: 395, larga: 595 },
+  premium: { corta: 0, larga: 0 },
+} as const;
+
+// Tarifas premium pendientes de confirmación.
 export const EMPTY_BARRA_DESTILADOS: BarraDestiladosState = {
   activo: false,
   tier: 'nacional',
-  horas: 4,
-  tarifas: { nacional: BARRA_DESTILADOS_TIERS.nacional.tarifaPPHora, premium: BARRA_DESTILADOS_TIERS.premium.tarifaPPHora },
+  bracket: 'corta',
+  tarifas: { nacional: { ...BARRA_TARIFAS_DEFAULT.nacional }, premium: { ...BARRA_TARIFAS_DEFAULT.premium } },
   tarifaBartender: 0,
 };
 
@@ -734,11 +739,34 @@ export type QuoteConfig = {
   terms?: string;
 };
 
+function migrateBarraState(value: unknown): BarraDestiladosState {
+  const fresh = (): BarraDestiladosState => ({
+    ...EMPTY_BARRA_DESTILADOS,
+    tarifas: { nacional: { ...EMPTY_BARRA_DESTILADOS.tarifas.nacional }, premium: { ...EMPTY_BARRA_DESTILADOS.tarifas.premium } },
+  });
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return fresh();
+  const raw = value as Record<string, unknown>;
+  const rawTarifas = raw.tarifas && typeof raw.tarifas === 'object' && !Array.isArray(raw.tarifas)
+    ? raw.tarifas as Record<string, unknown> : {};
+  if (
+    'horas' in raw || typeof raw.tarifas === 'number' ||
+    typeof rawTarifas.nacional === 'number' || typeof rawTarifas.premium === 'number'
+  ) return fresh();
+  const base = fresh();
+  const tarifas = rawTarifas as Partial<BarraDestiladosState['tarifas']>;
+  return {
+    ...base,
+    ...(raw as Partial<BarraDestiladosState>),
+    tarifas: {
+      nacional: { ...base.tarifas.nacional, ...(tarifas.nacional ?? {}) },
+      premium: { ...base.tarifas.premium, ...(tarifas.premium ?? {}) },
+    },
+  };
+}
+
 // Backfills fields added in newer schemas onto a config loaded from the DB.
-// Quotes saved before these maps existed have them undefined — coerce to
-// empty maps so downstream code can read them without nullchecks. Also
-// remaps legacy bebida ids ('completo', 'sin-alcohol') to their post-2026
-// successors so existing quotes don't render with undefined packages.
+// Quotes saved before these maps existed have them undefined, so coerce them
+// to empty maps. Also remaps legacy beverage IDs so saved quotes keep rendering.
 export function migrateConfig(c: QuoteConfig): QuoteConfig {
   return {
     ...c,
@@ -766,14 +794,7 @@ export function migrateConfig(c: QuoteConfig): QuoteConfig {
       dishVariants: c.carta?.dishVariants ?? {},
     },
     extraSections: c.extraSections ?? [],
-    barraDestilados: {
-      ...EMPTY_BARRA_DESTILADOS,
-      ...(c.barraDestilados ?? {}),
-      tarifas: {
-        ...EMPTY_BARRA_DESTILADOS.tarifas,
-        ...(c.barraDestilados?.tarifas ?? {}),
-      },
-    },
+    barraDestilados: migrateBarraState(c.barraDestilados),
   };
 }
 
@@ -791,7 +812,7 @@ export function emptyConfig(modo: QuoteModo = 'opciones'): QuoteConfig {
     asado: { ...EMPTY_ASADO, cantidades: {}, dishVariants: {} },
     carta: { ...EMPTY_CARTA, cantidades: {}, parrillaSides: {}, dishVariants: {} },
     extraSections: [],
-    barraDestilados: { ...EMPTY_BARRA_DESTILADOS, tarifas: { ...EMPTY_BARRA_DESTILADOS.tarifas } },
+    barraDestilados: { ...EMPTY_BARRA_DESTILADOS, tarifas: { nacional: { ...EMPTY_BARRA_DESTILADOS.tarifas.nacional }, premium: { ...EMPTY_BARRA_DESTILADOS.tarifas.premium } } },
     terms: DEFAULT_TERMS,
   };
 }
@@ -847,9 +868,9 @@ export function extraSectionsPP(config: QuoteConfig): number {
 export type BarraDestiladosPricing = {
   activo: boolean;
   tier: BarraDestiladosTier;
-  horas: 3 | 4 | 5;
+  bracket: 'corta' | 'larga';
   personas: number;
-  tarifaPPHora: number;
+  tarifaPP: number;
   barTotal: number;
   bartenders: number;
   tarifaBartender: number;
@@ -859,19 +880,23 @@ export type BarraDestiladosPricing = {
 
 export function computeBarraDestilados(config: QuoteConfig): BarraDestiladosPricing {
   const state = { ...EMPTY_BARRA_DESTILADOS, ...(config.barraDestilados ?? {}) };
-  const tarifas = { ...EMPTY_BARRA_DESTILADOS.tarifas, ...(config.barraDestilados?.tarifas ?? {}) };
+  const tarifas = {
+    nacional: { ...EMPTY_BARRA_DESTILADOS.tarifas.nacional, ...(config.barraDestilados?.tarifas?.nacional ?? {}) },
+    premium: { ...EMPTY_BARRA_DESTILADOS.tarifas.premium, ...(config.barraDestilados?.tarifas?.premium ?? {}) },
+  };
   const personas = Math.max(0, config.evento?.personas ?? 0);
   const bartenders = Math.ceil(personas / 50);
-  const tarifaPPHora = state.activo ? (tarifas[state.tier] || 0) : 0;
+  const rawTarifaPP = tarifas[state.tier]?.[state.bracket] || 0;
+  const tarifaPP = state.activo && rawTarifaPP > 0 ? Math.max(BARRA_TARIFA_MINIMA, rawTarifaPP) : 0;
   const tarifaBartender = state.activo ? (state.tarifaBartender || 0) : 0;
-  const barTotal = state.activo ? personas * state.horas * tarifaPPHora : 0;
+  const barTotal = state.activo ? personas * tarifaPP : 0;
   const bartenderTotal = state.activo ? bartenders * tarifaBartender : 0;
   return {
     activo: state.activo,
     tier: state.tier,
-    horas: state.horas,
+    bracket: state.bracket,
     personas,
-    tarifaPPHora,
+    tarifaPP,
     barTotal,
     bartenders,
     tarifaBartender,
@@ -913,7 +938,10 @@ export type PricingResult = {
   ivaIncluido: boolean;
   ivaAmt: number;
   precioTotalFinal: number;
+  // Inclusive total per person, retained for internal pricing and lists.
   precioFinalPP: number;
+  // Client-facing per-person amount with bartender subtotal removed before service and tax.
+  precioFinalPPSinBartenders: number;
   gananciaBruta: number;
   margenPct: number;
 };
@@ -1010,6 +1038,8 @@ export function computePricing(config: QuoteConfig): PricingResult {
   const ivaAmt = ivaIncluido ? 0 : conServicio * ivaPct();
   const precioTotalFinal = conServicio + ivaAmt;
   const precioFinalPP = precioTotalFinal / personas;
+  const subtotalSinBartenders = subtotalVenta - barra.bartenderTotal;
+  const finalSinBartenders = (servicioActivo ? subtotalSinBartenders * (1 + servicePct()) : subtotalSinBartenders) * (ivaIncluido ? 1 : 1 + ivaPct());
   const gananciaBruta = subtotalVenta - costoTotal;
   const margenPct = subtotalVenta > 0 ? Math.round((gananciaBruta / subtotalVenta) * 100) : 0;
 
@@ -1022,6 +1052,7 @@ export function computePricing(config: QuoteConfig): PricingResult {
     ivaAmt,
     precioTotalFinal,
     precioFinalPP,
+    precioFinalPPSinBartenders: barra.bartenderTotal === 0 ? precioFinalPP : finalSinBartenders / personas,
     gananciaBruta,
     margenPct,
   };
@@ -1040,7 +1071,14 @@ export function computePricing(config: QuoteConfig): PricingResult {
 //   conServicio = base × (servicioActivo ? 1.15 : 1)
 //   final = conServicio × (ivaIncluido ? 1 : 1.16)
 //   pricePP = final / personas
-export type TierPricing = { letra: string; pricePP: number; total: number };
+export type TierPricing = {
+  letra: string;
+  /** Inclusive per-person amount used internally, including bartenders. */
+  pricePP: number;
+  /** Client-facing per-person amount with bartenders removed before service and tax. */
+  pricePPSinBartenders: number;
+  total: number;
+};
 
 export function computeTierPricing(config: QuoteConfig): TierPricing[] {
   if (config.modo !== 'opciones') return [];
@@ -1051,18 +1089,24 @@ export function computeTierPricing(config: QuoteConfig): TierPricing[] {
     (sum, s) => sum + (s.precioPP || 0),
     0,
   );
-  const barraPP = computeBarraDestilados(config).total / personas;
+  const barra = computeBarraDestilados(config);
+  const barraPP = barra.total / personas;
+  const barraPPNoBartenders = barra.barTotal / personas;
   const { incluyeIVA, incluyeServicio } = config.opciones;
 
   return config.opciones.tiers
     .filter((t) => (t.precio || 0) > 0)
     .map((t) => {
       const base = ((t.precio || 0) + extraVentaPP + bebidaPP + barraPP) * personas;
+      const baseSinBartenders = ((t.precio || 0) + extraVentaPP + bebidaPP + barraPPNoBartenders) * personas;
       const conServicio = incluyeServicio ? base * (1 + servicePct()) : base;
       const final = incluyeIVA ? conServicio : conServicio * (1 + ivaPct());
+      const conServicioSinBartenders = incluyeServicio ? baseSinBartenders * (1 + servicePct()) : baseSinBartenders;
+      const finalSinBartenders = incluyeIVA ? conServicioSinBartenders : conServicioSinBartenders * (1 + ivaPct());
       return {
         letra: t.letra,
         pricePP: final / personas,
+        pricePPSinBartenders: finalSinBartenders / personas,
         total: final,
       };
     });

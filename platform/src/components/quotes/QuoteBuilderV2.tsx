@@ -13,6 +13,7 @@ import {
   computeTierPricing,
   computeBarraDestilados,
   BARRA_DESTILADOS_TIERS,
+  BARRA_TARIFA_MINIMA,
   dishById,
   eligibleIncludedSides,
   emptyConfig,
@@ -478,6 +479,7 @@ export default function QuoteBuilderV2({
   // intro line so the hostess can attach the just-saved PDF herself.
   const whatsappText = useMemo(() => {
     const { evento } = config;
+    const barra = computeBarraDestilados(config);
     const lines: string[] = [];
     lines.push(`Hola ${evento.cliente || ''} 👋`);
     lines.push('');
@@ -501,7 +503,8 @@ export default function QuoteBuilderV2({
       const tiers = computeTierPricing(config);
       if (tiers.length > 0) {
         lines.push('💰 *Inversión por persona*');
-        for (const t of tiers) lines.push(`Opción ${t.letra} · ${fmtMXN(t.pricePP)}`);
+        for (const t of tiers) lines.push(`Opción ${t.letra} · ${fmtMXN(t.pricePPSinBartenders)}`);
+        if (barra.bartenderTotal > 0) lines.push(`${barra.bartenders} bartender${barra.bartenders === 1 ? '' : 's'} · ${fmtMXN(barra.bartenderTotal)}`);
         lines.push('');
         lines.push(`*Total estimado · ${evento.personas} personas*`);
         for (const t of tiers) lines.push(`Opción ${t.letra} · ${fmtMXN(t.total)}`);
@@ -510,7 +513,8 @@ export default function QuoteBuilderV2({
         lines.push('Define el precio de cada opción para verlo aquí');
       }
     } else {
-      lines.push(`💰 *${fmtMXN(pricing.precioFinalPP)} por persona*`);
+      lines.push(`💰 *${fmtMXN(pricing.precioFinalPPSinBartenders)} por persona*`);
+      if (barra.bartenderTotal > 0) lines.push(`${barra.bartenders} bartender${barra.bartenders === 1 ? '' : 's'} · ${fmtMXN(barra.bartenderTotal)}`);
       lines.push(`Total: ${fmtMXN(pricing.precioTotalFinal)}`);
     }
     lines.push(taxNote);
@@ -1103,8 +1107,8 @@ function BarraDestiladosCard({
 }) {
   const state = config.barraDestilados ?? emptyConfig().barraDestilados!;
   const barra = computeBarraDestilados(config);
-  const updateTarifa = (tier: 'nacional' | 'premium', value: number) => {
-    onChange({ tarifas: { ...state.tarifas, [tier]: value } });
+  const updateTarifa = (tier: 'nacional' | 'premium', bracket: 'corta' | 'larga', value: number) => {
+    onChange({ tarifas: { ...state.tarifas, [tier]: { ...state.tarifas[tier], [bracket]: value } } });
   };
   return (
     <section className="card" style={{ padding: 20 }} aria-labelledby="barra-destilados-title">
@@ -1132,28 +1136,29 @@ function BarraDestiladosCard({
         <div>
           <span className="mini" style={{ display: 'block', marginBottom: 8 }}>Duración</span>
           <div role="group" aria-label="Duración de barra" style={{ display: 'flex' }}>
-            {([3, 4, 5] as const).map((hours) => (
-              <button key={hours} type="button" aria-pressed={state.horas === hours} onClick={() => onChange({ horas: hours })} style={{ flex: 1, minHeight: 42, border: '1px solid var(--cb-border)', background: state.horas === hours ? 'var(--cb-text)' : '#fff', color: state.horas === hours ? '#fff' : 'var(--cb-text)', fontSize: 12 }}>{hours} h</button>
+            {(['corta', 'larga'] as const).map((duration) => (
+              <button key={duration} type="button" aria-pressed={state.bracket === duration} onClick={() => onChange({ bracket: duration })} style={{ flex: 1, minHeight: 42, border: '1px solid var(--cb-border)', background: state.bracket === duration ? 'var(--cb-text)' : '#fff', color: state.bracket === duration ? '#fff' : 'var(--cb-text)', fontSize: 12 }}>{duration === 'corta' ? '2–3 h' : '4–5 h'}</button>
             ))}
           </div>
         </div>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12, marginTop: 16 }}>
-        {(['nacional', 'premium'] as const).map((tier) => (
-          <label key={tier} className="small">
-            <span className="mini" style={{ display: 'block', marginBottom: 6 }}>Tarifa {tier} por persona/hora</span>
-            <input type="number" min="0" step="0.01" inputMode="decimal" value={state.tarifas[tier] || ''} onChange={(e) => updateTarifa(tier, Math.max(0, Number(e.target.value) || 0))} placeholder="0" aria-label={`Tarifa ${tier}`} />
+        {(['nacional', 'premium'] as const).flatMap((tier) => (['corta', 'larga'] as const).map((duration) => (
+          <label key={`${tier}-${duration}`} className="small">
+            <span className="mini" style={{ display: 'block', marginBottom: 6 }}>{tier === 'nacional' ? 'Nacional' : 'Premium'} · {duration === 'corta' ? '2–3 h' : '4–5 h'} por persona</span>
+            <input type="number" min="0" step="0.01" inputMode="decimal" value={state.tarifas[tier][duration] || ''} onChange={(e) => updateTarifa(tier, duration, Math.max(0, Number(e.target.value) || 0))} onBlur={(e) => { const n = Number(e.target.value) || 0; if (n > 0 && n < BARRA_TARIFA_MINIMA) updateTarifa(tier, duration, BARRA_TARIFA_MINIMA); }} placeholder="0" aria-label={`Tarifa ${tier} ${duration}`} />
+            {Number(state.tarifas[tier][duration]) > 0 && Number(state.tarifas[tier][duration]) < BARRA_TARIFA_MINIMA && <span className="mini">Mínimo {fmtMXN(BARRA_TARIFA_MINIMA)}</span>}
           </label>
-        ))}
+        )))}
         <label className="small">
           <span className="mini" style={{ display: 'block', marginBottom: 6 }}>Tarifa bartender por evento</span>
           <input type="number" min="0" step="0.01" inputMode="decimal" value={state.tarifaBartender || ''} onChange={(e) => onChange({ tarifaBartender: Math.max(0, Number(e.target.value) || 0) })} placeholder="0" />
         </label>
       </div>
       <div style={{ marginTop: 16, paddingTop: 14, borderTop: '1px solid var(--cb-border)', display: 'grid', gap: 5 }}>
-        <p className="small" style={{ margin: 0 }}><span className="num">{barra.personas}</span> invitados × <span className="num">{barra.horas} h</span> × <span className="num">{fmtMXN(barra.tarifaPPHora)}</span> = <strong className="num">{fmtMXN(barra.barTotal)}</strong></p>
+        <p className="small" style={{ margin: 0 }}><span className="num">{barra.personas}</span> invitados × <span className="num">{fmtMXN(barra.tarifaPP)}</span> = <strong className="num">{fmtMXN(barra.barTotal)}</strong></p>
         <p className="small" style={{ margin: 0 }}><span className="num">{barra.bartenders}</span> bartender{barra.bartenders === 1 ? '' : 's'} × <span className="num">{fmtMXN(barra.tarifaBartender)}</span> = <strong className="num">{fmtMXN(barra.bartenderTotal)}</strong></p>
-        {state.activo && barra.tarifaPPHora === 0 && <p className="mini text-2" style={{ margin: '4px 0 0' }}>Tarifa pendiente</p>}
+        {state.activo && barra.tarifaPP === 0 && <p className="mini text-2" style={{ margin: '4px 0 0' }}>Tarifa pendiente</p>}
         {state.activo && barra.tarifaBartender === 0 && <p className="mini text-2" style={{ margin: '4px 0 0' }}>Tarifa de bartender pendiente</p>}
       </div>
     </section>

@@ -164,7 +164,7 @@ export default function QuotePreview({
     (s) => s.nombre.trim() || s.descripcion.trim(),
   );
   const tierExtraEmbedded = modo === 'opciones' ? extraSectionsPP(config) : 0;
-  const tierBarraEmbedded = modo === 'opciones' ? barra.total / Math.max(1, evento.personas) : 0;
+  const tierBarraEmbedded = modo === 'opciones' ? barra.barTotal / Math.max(1, evento.personas) : 0;
 
   return (
     <div className="quote-doc">
@@ -457,11 +457,10 @@ export default function QuotePreview({
         <div style={{ marginTop: 24, textAlign: 'center' }}>
           <p className="doc-mini" style={{ marginBottom: 8 }}>Barra de destilados</p>
           <p className="small" style={{ fontWeight: 600, margin: 0 }}>{BARRA_DESTILADOS_TIERS[barra.tier].nombre}</p>
-          <p className="small text-2" style={{ margin: '4px 0 8px' }}>{barra.horas} horas · {barra.personas} invitados</p>
+          <p className="small text-2" style={{ margin: '4px 0 8px' }}>{barra.bracket === 'corta' ? '2–3 horas' : '4–5 horas'} · {barra.personas} invitados</p>
           <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
             {BARRA_DESTILADOS_TIERS[barra.tier].bullets.map((item) => <li key={item} className="small text-3" style={{ margin: '2px 0' }}>• {item}</li>)}
           </ul>
-          <p className="small text-2" style={{ margin: '8px 0 0' }}>{barra.bartenders} bartender{barra.bartenders === 1 ? '' : 's'} · {fmtMXN(barra.bartenderTotal)}</p>
         </div>
       )}
 
@@ -509,10 +508,11 @@ export default function QuotePreview({
                     }}
                   >
                     <span className="h-3" style={{ margin: 0 }}>Opción {t.letra}</span>
-                    <span className="h-3 num" style={{ margin: 0 }}>{fmtMXN(t.pricePP)}</span>
+                    <span className="h-3 num" style={{ margin: 0 }}>{fmtMXN(t.pricePPSinBartenders)}</span>
                   </div>
                 ))}
               </div>
+              {barra.bartenderTotal > 0 && <p className="small text-2" style={{ textAlign: 'center', margin: '0 0 8px' }}>{barra.bartenders} bartender{barra.bartenders === 1 ? '' : 's'} · {fmtMXN(barra.bartenderTotal)}</p>}
               <p className="doc-mini qp-precio-total" style={{ marginBottom: 12, textAlign: 'center' }}>
                 Total estimado · {evento.personas} personas
               </p>
@@ -542,8 +542,9 @@ export default function QuotePreview({
         return (
           <div className="qp-precio" style={{ textAlign: 'center', padding: '16px 0' }}>
             <p className="doc-mini qp-precio-pp" style={{ marginBottom: 8 }}>Inversión</p>
-            <p className="price-big num" style={{ margin: 0 }}>{fmtMXN(pricing.precioFinalPP)}</p>
+            <p className="price-big num" style={{ margin: 0 }}>{fmtMXN(pricing.precioFinalPPSinBartenders)}</p>
             <p className="small text-2" style={{ margin: '4px 0 0' }}>por persona</p>
+            {barra.bartenderTotal > 0 && <p className="small text-2" style={{ margin: '12px 0 0' }}>{barra.bartenders} bartender{barra.bartenders === 1 ? '' : 's'} · {fmtMXN(barra.bartenderTotal)}</p>}
             <p className="h-3 num qp-precio-total" style={{ marginTop: 16 }}>
               Total {evento.personas} personas · {fmtMXN(pricing.precioTotalFinal)}
             </p>
