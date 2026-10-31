@@ -5,6 +5,8 @@ import {
   type QuoteCategoria,
   computePricing,
   computeTierPricing,
+  computeBarraDestilados,
+  BARRA_DESTILADOS_TIERS,
   dishById,
   extraSectionsPP,
   fmtMXN,
@@ -78,6 +80,7 @@ export default function QuotePreview({
 }: Props) {
   const { modo, evento } = config;
   const pricing = computePricing(config);
+  const barra = computeBarraDestilados(config);
   const bebidaPkg = packageById(
     modo === 'individual' ? config.indiv.bebidas
     : modo === 'opciones' ? config.opciones.bebidas
@@ -161,6 +164,7 @@ export default function QuotePreview({
     (s) => s.nombre.trim() || s.descripcion.trim(),
   );
   const tierExtraEmbedded = modo === 'opciones' ? extraSectionsPP(config) : 0;
+  const tierBarraEmbedded = modo === 'opciones' ? barra.total / Math.max(1, evento.personas) : 0;
 
   return (
     <div className="quote-doc">
@@ -345,7 +349,7 @@ export default function QuotePreview({
                   <div key={tier.letra} style={{ marginBottom: 16, paddingBottom: 16, borderBottom: '1px solid #E8E3D8' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 8 }}>
                       <p className="h-3" style={{ margin: 0 }}>Opción {tier.letra}</p>
-                      <p className="h-3 num" style={{ margin: 0 }}>{fmtMXN((tier.precio || 0) + tierExtraEmbedded)}</p>
+                      <p className="h-3 num" style={{ margin: 0 }}>{fmtMXN((tier.precio || 0) + tierExtraEmbedded + tierBarraEmbedded)}</p>
                     </div>
                     <div style={{ textAlign: 'center' }}>
                       {tier.platos.split('\n').filter((l) => l.trim()).map((linea, i) => (
@@ -448,6 +452,18 @@ export default function QuotePreview({
           </div>
         )}
       </div>
+
+      {barra.activo && (
+        <div style={{ marginTop: 24, textAlign: 'center' }}>
+          <p className="doc-mini" style={{ marginBottom: 8 }}>Barra de destilados</p>
+          <p className="small" style={{ fontWeight: 600, margin: 0 }}>{BARRA_DESTILADOS_TIERS[barra.tier].nombre}</p>
+          <p className="small text-2" style={{ margin: '4px 0 8px' }}>{barra.horas} horas · {barra.personas} invitados</p>
+          <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+            {BARRA_DESTILADOS_TIERS[barra.tier].bullets.map((item) => <li key={item} className="small text-3" style={{ margin: '2px 0' }}>• {item}</li>)}
+          </ul>
+          <p className="small text-2" style={{ margin: '8px 0 0' }}>{barra.bartenders} bartender{barra.bartenders === 1 ? '' : 's'} · {fmtMXN(barra.bartenderTotal)}</p>
+        </div>
+      )}
 
       <div className="doc-divider" />
 

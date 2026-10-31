@@ -11,6 +11,8 @@ import {
   TEMPLATES,
   computePricing,
   computeTierPricing,
+  computeBarraDestilados,
+  BARRA_DESTILADOS_TIERS,
   dishById,
   eligibleIncludedSides,
   emptyConfig,
@@ -23,6 +25,7 @@ import {
   type QuoteCategoria,
   type QuoteConfig,
   type QuoteTemplate,
+  type BarraDestiladosState,
 } from '@/lib/quote-data';
 
 // Default included side seeded when a Parrilla cut lands in the quote via
@@ -98,6 +101,7 @@ export default function QuoteBuilderV2({
   }, [quoteId, quoteNumber]);
 
   const pricing = useMemo(() => computePricing(config), [config]);
+  const barraPricing = useMemo(() => computeBarraDestilados(config), [config]);
 
   const modoLabel = useMemo(() => {
     switch (config.modo) {
@@ -132,6 +136,17 @@ export default function QuoteBuilderV2({
 
   const patchCarta = useCallback((patch: Partial<QuoteConfig['carta']>) => {
     setConfig((c) => ({ ...c, carta: { ...c.carta, ...patch } }));
+    setSaved(false);
+  }, []);
+
+  const patchBarra = useCallback((patch: Partial<BarraDestiladosState>) => {
+    setConfig((c) => ({
+      ...c,
+      barraDestilados: {
+        ...(c.barraDestilados ?? emptyConfig().barraDestilados!),
+        ...patch,
+      },
+    }));
     setSaved(false);
   }, []);
 
@@ -787,6 +802,7 @@ export default function QuoteBuilderV2({
 
           <div className="grid-12">
             <div className="col-builder" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+              <BarraDestiladosCard config={config} onChange={patchBarra} />
               {config.modo === 'individual' && (
                 <IndividualMode
                   config={config}
@@ -857,6 +873,8 @@ export default function QuoteBuilderV2({
                   <p className="mini" style={{ marginBottom: 12 }}>{isAdmin ? 'Resumen interno' : 'Resumen'}</p>
                   <div>
                     <SummaryRow label="Personas" value={String(config.evento.personas)} />
+                    {barraPricing.activo && <SummaryRow label="Barra de destilados" value={fmtMXN(barraPricing.barTotal)} />}
+                    {barraPricing.activo && <SummaryRow label={`${barraPricing.bartenders} bartender${barraPricing.bartenders === 1 ? '' : 's'}`} value={fmtMXN(barraPricing.bartenderTotal)} />}
                     {isAdmin && <SummaryRow label="Costo total estimado" value={fmtMXN(pricing.costoTotal)} />}
                     {isAdmin && <SummaryRow label="Subtotal venta" value={fmtMXN(pricing.subtotalVenta)} />}
                     {isAdmin && pricing.servicioActivo && <SummaryRow label="+ Servicio 15%" value={fmtMXN(pricing.servicioAmt)} />}
@@ -1073,6 +1091,72 @@ function IvaServicioToggles({
         Sumar 15% servicio
       </label>
     </div>
+  );
+}
+
+function BarraDestiladosCard({
+  config,
+  onChange,
+}: {
+  config: QuoteConfig;
+  onChange: (patch: Partial<BarraDestiladosState>) => void;
+}) {
+  const state = config.barraDestilados ?? emptyConfig().barraDestilados!;
+  const barra = computeBarraDestilados(config);
+  const updateTarifa = (tier: 'nacional' | 'premium', value: number) => {
+    onChange({ tarifas: { ...state.tarifas, [tier]: value } });
+  };
+  return (
+    <section className="card" style={{ padding: 20 }} aria-labelledby="barra-destilados-title">
+      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 16, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+        <div>
+          <h3 id="barra-destilados-title" className="cb-heading-md" style={{ margin: 0 }}>Barra de destilados</h3>
+          <p className="small text-2" style={{ margin: '6px 0 0' }}>Servicio opcional con bartender y mezcladores.</p>
+        </div>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+          <input type="checkbox" checked={state.activo} onChange={(e) => onChange({ activo: e.target.checked })} />
+          <span className="small">Activar barra</span>
+        </label>
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 16, marginTop: 18 }}>
+        <div>
+          <span className="mini" style={{ display: 'block', marginBottom: 8 }}>Nivel</span>
+          <div role="group" aria-label="Nivel de barra" style={{ display: 'flex' }}>
+            {(['nacional', 'premium'] as const).map((tier) => (
+              <button key={tier} type="button" aria-pressed={state.tier === tier} onClick={() => onChange({ tier })} style={{ flex: 1, minHeight: 42, border: '1px solid var(--cb-border)', background: state.tier === tier ? 'var(--cb-text)' : '#fff', color: state.tier === tier ? '#fff' : 'var(--cb-text)', fontSize: 12 }}>
+                {BARRA_DESTILADOS_TIERS[tier].nombre.replace('Barra ', '')}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div>
+          <span className="mini" style={{ display: 'block', marginBottom: 8 }}>Duración</span>
+          <div role="group" aria-label="Duración de barra" style={{ display: 'flex' }}>
+            {([3, 4, 5] as const).map((hours) => (
+              <button key={hours} type="button" aria-pressed={state.horas === hours} onClick={() => onChange({ horas: hours })} style={{ flex: 1, minHeight: 42, border: '1px solid var(--cb-border)', background: state.horas === hours ? 'var(--cb-text)' : '#fff', color: state.horas === hours ? '#fff' : 'var(--cb-text)', fontSize: 12 }}>{hours} h</button>
+            ))}
+          </div>
+        </div>
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12, marginTop: 16 }}>
+        {(['nacional', 'premium'] as const).map((tier) => (
+          <label key={tier} className="small">
+            <span className="mini" style={{ display: 'block', marginBottom: 6 }}>Tarifa {tier} por persona/hora</span>
+            <input type="number" min="0" step="0.01" inputMode="decimal" value={state.tarifas[tier] || ''} onChange={(e) => updateTarifa(tier, Math.max(0, Number(e.target.value) || 0))} placeholder="0" aria-label={`Tarifa ${tier}`} />
+          </label>
+        ))}
+        <label className="small">
+          <span className="mini" style={{ display: 'block', marginBottom: 6 }}>Tarifa bartender por evento</span>
+          <input type="number" min="0" step="0.01" inputMode="decimal" value={state.tarifaBartender || ''} onChange={(e) => onChange({ tarifaBartender: Math.max(0, Number(e.target.value) || 0) })} placeholder="0" />
+        </label>
+      </div>
+      <div style={{ marginTop: 16, paddingTop: 14, borderTop: '1px solid var(--cb-border)', display: 'grid', gap: 5 }}>
+        <p className="small" style={{ margin: 0 }}><span className="num">{barra.personas}</span> invitados × <span className="num">{barra.horas} h</span> × <span className="num">{fmtMXN(barra.tarifaPPHora)}</span> = <strong className="num">{fmtMXN(barra.barTotal)}</strong></p>
+        <p className="small" style={{ margin: 0 }}><span className="num">{barra.bartenders}</span> bartender{barra.bartenders === 1 ? '' : 's'} × <span className="num">{fmtMXN(barra.tarifaBartender)}</span> = <strong className="num">{fmtMXN(barra.bartenderTotal)}</strong></p>
+        {state.activo && barra.tarifaPPHora === 0 && <p className="mini text-2" style={{ margin: '4px 0 0' }}>Tarifa pendiente</p>}
+        {state.activo && barra.tarifaBartender === 0 && <p className="mini text-2" style={{ margin: '4px 0 0' }}>Tarifa de bartender pendiente</p>}
+      </div>
+    </section>
   );
 }
 
