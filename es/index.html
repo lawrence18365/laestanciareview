@@ -15,7 +15,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
     <meta content="width=device-width, initial-scale=1.0" name="viewport" />
     <title>Más reseñas en Google para tu restaurante | RateTap</title>
     <meta
-        content="Más reseñas en Google para tu restaurante, todos los días. Un QR por mesero; el cliente elige Google o un mensaje privado. Pruébalo 30 días gratis."
+        content="Más reseñas en Google para tu restaurante, todos los días. Un QR por mesero. El cliente elige Google o un mensaje privado. RateTap cuesta MXN 700 al mes por sucursal y se paga por adelantado. Cancela cuando quieras."
         name="description" />
     <!-- Canonical & Hreflang -->
     <link href="https://ratetapmx.com/es/" rel="canonical"/>
@@ -60,7 +60,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet" />
     <style>
         /* Home (es) - page-scoped: only what the design system has no class for */
-        .rt-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; max-width: 900px; margin: 0 auto; align-items: stretch; }
+        .rt-two { display: grid; grid-template-columns: minmax(0, 1fr); max-width: 560px; margin: 0 auto; align-items: stretch; }
         .rt-two .pricing-card { display: flex; flex-direction: column; }
         .rt-two .pricing-card .btn, .rt-upsell .pricing-card .btn { margin-top: auto !important; }
         .rt-featured { border: 2px solid var(--brand-blue); }
@@ -114,7 +114,7 @@ height="0" width="0" hidden></iframe></noscript>
         </div>
         <div class="nav-actions">
             <a href="/" class="nav-lang-toggle" hreflang="en" lang="en"><i class="fa-solid fa-globe" aria-hidden="true"></i> EN</a>
-            <a href="https://app.ratetapmx.com/contacto?offer=trial_checkout&amp;source_page=home&amp;cta_context=nav&amp;language=es" data-funnel-context="nav" class="btn btn-primary">Pruébalo gratis</a>
+            <a href="https://app.ratetapmx.com/contacto?offer=paid_checkout&amp;source_page=home&amp;cta_context=nav&amp;language=es" data-funnel-context="nav" class="btn btn-secondary">Contratar RateTap</a>
         </div>
         <button type="button" class="nav-toggle" aria-label="Open navigation menu" aria-controls="nav-menu" aria-expanded="false"><i class="fa-solid fa-bars"></i></button>
     </nav>
@@ -125,11 +125,11 @@ height="0" width="0" hidden></iframe></noscript>
         <div class="container hero-container">
             <div class="hero-content">
                 <h1>Más reseñas en Google, todos los días.</h1>
-                <p class="hero-subtitle">Google dice que más reseñas ayudan a tu posición en Maps.</p>
+                <p class="hero-subtitle">Un QR por mesero.</p>
                 <div class="hero-actions">
-                    <a class="btn btn-primary" data-funnel-context="hero" href="https://app.ratetapmx.com/contacto?offer=trial_checkout&amp;source_page=home&amp;cta_context=hero&amp;language=es">Pruébalo 30 días gratis</a>
+                    <a class="btn btn-primary" data-funnel-context="hero" href="https://app.ratetapmx.com/contacto?offer=paid_checkout&amp;source_page=home&amp;cta_context=hero&amp;language=es">Contratar RateTap</a>
                 </div>
-                <p class="hero-price">MX$700/mes por sucursal · 30 días gratis</p>
+                <p class="hero-price">RateTap cuesta MXN 700 al mes por sucursal y se paga por adelantado. Cancela cuando quieras.</p>
                 <!-- Marker: stops script.js from injecting its generic trust strip (unverified claims) -->
                 <div class="hero-proof-row" hidden></div>
             </div>
@@ -268,26 +268,18 @@ height="0" width="0" hidden></iframe></noscript>
         </div>
     </section>
 
-    <!-- 4. Pricing: free audit, then Software -->
+    <!-- Software pricing -->
     <section id="pricing" class="section bg-muted">
         <div class="container">
             <div class="section-header text-center">
                 <h2>Precios claros, en pesos.</h2>
             </div>
             <div class="rt-two">
-                <div class="pricing-card reveal">
-                    <div class="pricing-card__label">Auditoría</div>
-                    <div class="pricing-card__price">Gratis</div>
-                    <div class="pricing-card__unit">Sin costo</div>
-                    <p class="pricing-card__desc">Calculamos cuánto vale tu noche más floja.</p>
-                    <a href="https://app.ratetapmx.com/auditoria-ingresos" class="btn btn-secondary rt-btn-block">¿Varias sucursales? Pide tu auditoría gratis</a>
-                </div>
                 <div class="pricing-card rt-featured reveal">
-                    <div class="pricing-card__label">Software</div>
-                    <div class="pricing-card__price">MX$700<span class="rt-per">/mes por sucursal</span></div>
-                    <div class="pricing-card__unit">30 días gratis, sin tarjeta de crédito. Sin costo de instalación</div>
+                    <p class="pricing-card__desc">RateTap cuesta MXN 700 al mes por sucursal y se paga por adelantado. Cancela cuando quieras.</p>
+                    <p class="pricing-card__desc">Recibe un reembolso total si el QR, la bandeja privada y la alerta al gerente fallan en una prueba en vivo dentro de los 7 días posteriores al pago.</p>
                     <p class="pricing-card__desc">Reseñas, alertas, bandeja, reportes y tablero. Tu equipo lo opera.</p>
-                    <a href="https://app.ratetapmx.com/contacto?offer=trial_checkout&amp;source_page=home&amp;cta_context=pricing_software&amp;language=es" data-funnel-context="pricing_software" class="btn btn-primary rt-btn-block">Pruébalo 30 días gratis</a>
+                    <a href="https://app.ratetapmx.com/contacto?offer=paid_checkout&amp;source_page=home&amp;cta_context=pricing_software&amp;language=es" data-funnel-context="pricing_software" class="btn btn-primary rt-btn-block">Contratar RateTap</a>
                 </div>
             </div>
         </div>
@@ -321,7 +313,7 @@ height="0" width="0" hidden></iframe></noscript>
     <section class="cta-band">
         <div class="container">
             <h2>¿Listo para más reseñas en Google?</h2>
-            <a href="https://app.ratetapmx.com/contacto?offer=trial_checkout&amp;source_page=home&amp;cta_context=closing&amp;language=es" data-funnel-context="closing" class="btn btn-primary">Pruébalo 30 días gratis</a>
+            <a href="https://app.ratetapmx.com/contacto?offer=paid_checkout&amp;source_page=home&amp;cta_context=closing&amp;language=es" data-funnel-context="closing" class="btn btn-primary">Contratar RateTap</a>
         </div>
     </section>
 
@@ -368,7 +360,7 @@ height="0" width="0" hidden></iframe></noscript>
                     <a href="/es/blog/">Guías</a>
                     <a href="/es/case-studies">Casos de Éxito</a>
                     <a href="/es/roi-calculator">Calculadora de ROI</a>
-                    <a href="/es/demo#demo-form">Contacto</a>
+                    <a href="https://app.ratetapmx.com/contacto?offer=paid_checkout&amp;source_page=home&amp;cta_context=footer&amp;language=es">Contacto</a>
                 </div>
             </div>
             <div class="footer-bottom">

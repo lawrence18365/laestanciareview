@@ -14,7 +14,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>More Google Reviews for Your Restaurant | RateTap</title>
     <meta name="description"
-        content="More Google reviews for your restaurant, every day. One QR per server; guests choose Google or a private note. Try it free for 30 days.">
+        content="More Google reviews for your restaurant, every day. One QR per server. Guests choose Google or a private note. RateTap is MXN 700 per month per location, paid upfront. Cancel anytime.">
     <!-- Canonical & Hreflang -->
     <link href="https://ratetapmx.com/" rel="canonical"/>
     <link href="https://ratetapmx.com/" hreflang="en-US" rel="alternate"/>
@@ -24,7 +24,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
     <meta property="og:type" content="website"/>
     <meta property="og:url" content="https://ratetapmx.com/"/>
     <meta property="og:title" content="More Google Reviews for Your Restaurant | RateTap"/>
-    <meta property="og:description" content="More Google reviews, every day. Each server has a QR. Google says more reviews help your Maps ranking."/>
+    <meta property="og:description" content="More Google reviews, every day. Each server has a QR for guest reviews."/>
     <meta property="og:image" content="https://ratetapmx.com/assets/og-image.png"/>
     <meta property="og:locale" content="en_US"/>
     <meta property="og:locale:alternate" content="es_MX"/>
@@ -32,7 +32,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image"/>
     <meta name="twitter:title" content="More Google Reviews for Your Restaurant | RateTap"/>
-    <meta name="twitter:description" content="More Google reviews, every day. Each server has a QR. Google says more reviews help your Maps ranking."/>
+    <meta name="twitter:description" content="More Google reviews, every day. Each server has a QR for guest reviews."/>
     <meta name="twitter:image" content="https://ratetapmx.com/assets/og-image.png"/>
     <script type="application/ld+json">
     {
@@ -60,7 +60,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 
     <style>
         /* Home (en) - page-scoped: only what the design system has no class for */
-        .rt-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; max-width: 900px; margin: 0 auto; align-items: stretch; }
+        .rt-two { display: grid; grid-template-columns: minmax(0, 1fr); max-width: 560px; margin: 0 auto; align-items: stretch; }
         .rt-two .pricing-card { display: flex; flex-direction: column; }
         .rt-two .pricing-card .btn, .rt-upsell .pricing-card .btn { margin-top: auto !important; }
         .rt-featured { border: 2px solid var(--brand-blue); }
@@ -114,7 +114,7 @@ height="0" width="0" hidden></iframe></noscript>
         </div>
         <div class="nav-actions">
             <a href="/es/" class="nav-lang-toggle" hreflang="es" lang="es"><i class="fa-solid fa-globe" aria-hidden="true"></i> ES</a>
-            <a href="https://app.ratetapmx.com/contacto?offer=trial_checkout&amp;source_page=home&amp;cta_context=nav&amp;language=en" data-funnel-context="nav" class="btn btn-primary">Try it free</a>
+            <a href="https://app.ratetapmx.com/contacto?offer=paid_checkout&amp;source_page=home&amp;cta_context=nav&amp;language=en" data-funnel-context="nav" class="btn btn-secondary">Start RateTap</a>
         </div>
         <button type="button" class="nav-toggle" aria-label="Open navigation menu" aria-controls="nav-menu" aria-expanded="false"><i class="fa-solid fa-bars"></i></button>
     </nav>
@@ -127,11 +127,11 @@ height="0" width="0" hidden></iframe></noscript>
         <div class="container hero-container">
             <div class="hero-content">
                 <h1>More Google reviews, every day.</h1>
-                <p class="hero-subtitle">Each server has a QR. Google says more reviews help your Maps ranking.</p>
+                <p class="hero-subtitle">Each server has a QR for guest reviews.</p>
                 <div class="hero-actions">
-                    <a class="btn btn-primary" data-funnel-context="hero" href="https://app.ratetapmx.com/contacto?offer=trial_checkout&amp;source_page=home&amp;cta_context=hero&amp;language=en">Try it free for 30 days</a>
+                    <a class="btn btn-primary" data-funnel-context="hero" href="https://app.ratetapmx.com/contacto?offer=paid_checkout&amp;source_page=home&amp;cta_context=hero&amp;language=en">Start RateTap</a>
                 </div>
-                <p class="hero-price">MX$700/mo per location · 30 days free</p>
+                <p class="hero-price">RateTap is MXN 700 per month per location, paid upfront. Cancel anytime.</p>
                 <!-- Marker: stops script.js from injecting its generic trust strip (unverified claims) -->
                 <div class="hero-proof-row" hidden></div>
             </div>
@@ -273,26 +273,18 @@ height="0" width="0" hidden></iframe></noscript>
         </div>
     </section>
 
-    <!-- 4. Pricing: free audit, then Software -->
+    <!-- Software pricing -->
     <section id="pricing" class="section bg-muted">
         <div class="container">
             <div class="section-header text-center">
                 <h2>Clear prices, in Mexican pesos.</h2>
             </div>
             <div class="rt-two">
-                <div class="pricing-card reveal">
-                    <div class="pricing-card__label">Audit</div>
-                    <div class="pricing-card__price">Free</div>
-                    <div class="pricing-card__unit">No cost</div>
-                    <p class="pricing-card__desc">We calculate what your slowest night is worth.</p>
-                    <a href="https://app.ratetapmx.com/auditoria-ingresos" class="btn btn-secondary rt-btn-block">Multiple locations? Get your free audit</a>
-                </div>
                 <div class="pricing-card rt-featured reveal">
-                    <div class="pricing-card__label">Software</div>
-                    <div class="pricing-card__price">MX$700<span class="rt-per">/mo per location</span></div>
-                    <div class="pricing-card__unit">30 days free, no credit card. No setup fee</div>
+                    <p class="pricing-card__desc">RateTap is MXN 700 per month per location, paid upfront. Cancel anytime.</p>
+                    <p class="pricing-card__desc">Get a full refund if the QR, private inbox and manager alert fail a live test within 7 days of payment.</p>
                     <p class="pricing-card__desc">Reviews, alerts, inbox, reports, and dashboard. Your team runs it.</p>
-                    <a href="https://app.ratetapmx.com/contacto?offer=trial_checkout&amp;source_page=home&amp;cta_context=pricing_software&amp;language=en" data-funnel-context="pricing_software" class="btn btn-primary rt-btn-block">Try it free for 30 days</a>
+                    <a href="https://app.ratetapmx.com/contacto?offer=paid_checkout&amp;source_page=home&amp;cta_context=pricing_software&amp;language=en" data-funnel-context="pricing_software" class="btn btn-primary rt-btn-block">Start RateTap</a>
                 </div>
             </div>
         </div>
@@ -326,7 +318,7 @@ height="0" width="0" hidden></iframe></noscript>
     <section class="cta-band">
         <div class="container">
             <h2>Ready for more Google reviews?</h2>
-            <a href="https://app.ratetapmx.com/contacto?offer=trial_checkout&amp;source_page=home&amp;cta_context=closing&amp;language=en" data-funnel-context="closing" class="btn btn-primary">Try it free for 30 days</a>
+            <a href="https://app.ratetapmx.com/contacto?offer=paid_checkout&amp;source_page=home&amp;cta_context=closing&amp;language=en" data-funnel-context="closing" class="btn btn-primary">Start RateTap</a>
         </div>
     </section>
 
@@ -373,7 +365,7 @@ height="0" width="0" hidden></iframe></noscript>
                     <a href="/blog/">Playbooks</a>
                     <a href="/case-studies">Case Studies</a>
                     <a href="/roi-calculator">ROI Calculator</a>
-                    <a href="/demo#demo-form">Contact</a>
+                    <a href="https://app.ratetapmx.com/contacto?offer=paid_checkout&amp;source_page=home&amp;cta_context=footer&amp;language=en">Contact</a>
                 </div>
             </div>
             <div class="footer-bottom">

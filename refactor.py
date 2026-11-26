@@ -11,6 +11,8 @@ def process_file(filepath):
     
     is_es = '/es/' in filepath or filepath.startswith('./es/') or filepath.startswith('es/')
     prefix = '../' if is_es else ''
+    language = 'es' if is_es else 'en'
+    cta_label = 'Contratar RateTap' if is_es else 'Start RateTap'
 
     # 1. Update fonts in <head>
     head = soup.find('head')
@@ -52,7 +54,7 @@ def process_file(filepath):
         <a href="{prefix}index.html#faq" class="nav-link">FAQ</a>
     </div>
     <div class="nav-actions">
-        <a href="{prefix}demo.html" class="btn btn-primary" style="padding: 0.7rem 1.8rem; font-size: 0.9rem;">Book a demo</a>
+        <a href="https://app.ratetapmx.com/contacto?offer=paid_checkout&amp;language={language}" class="btn btn-primary" style="padding: 0.7rem 1.8rem; font-size: 0.9rem;">{cta_label}</a>
     </div>
 </nav>
 '''

@@ -125,8 +125,8 @@
             "eyebrow": "Fix the operating loop",
             "title": "Need a faster way to stop public misses?",
             "body": "RateTap gives each table a clean path: every guest can post on Google or reach a manager privately, and managers see the signal while the shift is still live.",
-            "primaryLabel": "Book a demo",
-            "primaryHref": "../demo",
+            "primaryLabel": "Start RateTap",
+            "primaryHref": "https://app.ratetapmx.com/contacto?offer=paid_checkout&language=en",
             "secondaryLabel": "See the software",
             "secondaryHref": "../restaurant-review-management-software"
           },
@@ -245,11 +245,10 @@
             }
           ],
           "cta": {
-            "eyebrow": "Pruébalo en una sucursal",
-            "title": "¿Quieres activar un piloto gratis para recuperar tu calificación?",
-            "body": "Empieza con una sucursal y valida el flujo completo: cada huésped elige entre Google o feedback privado, con señal en tiempo real para gerencia.",
-            "primaryLabel": "Activar piloto gratis",
-            "primaryHref": "../mejorar-calificacion-google-restaurante?offer=rating-recovery-pilot&source_page=blog-restaurante-bajo-calificacion-google&source_cluster=rating-recovery#contact",
+            "title": "Contratar RateTap",
+            "body": "RateTap cuesta MXN 700 al mes por sucursal y se paga por adelantado. Cancela cuando quieras.",
+            "primaryLabel": "Contratar RateTap",
+            "primaryHref": "https://app.ratetapmx.com/contacto?offer=paid_checkout&language=es&source_page=blog-restaurante-bajo-calificacion-google&source_cluster=rating-recovery",
             "secondaryLabel": "Ver la página de recuperación",
             "secondaryHref": "../mejorar-calificacion-google-restaurante"
           },
@@ -374,8 +373,8 @@
             "eyebrow": "Fix the ask",
             "title": "Want more happy guests to actually post?",
             "body": "RateTap gives staff a clean, repeatable request path at the table and gives every guest a private option, so management hears problems early.",
-            "primaryLabel": "Book a demo",
-            "primaryHref": "../demo",
+            "primaryLabel": "Start RateTap",
+            "primaryHref": "https://app.ratetapmx.com/contacto?offer=paid_checkout&language=en",
             "secondaryLabel": "See the software",
             "secondaryHref": "../get-more-google-reviews-restaurants"
           },
@@ -487,8 +486,8 @@
             "eyebrow": "Corrige la solicitud",
             "title": "¿Quieres que más mesas felices sí publiquen?",
             "body": "RateTap le da al staff una ruta limpia y repetible para pedir la reseña en mesa, y da a cada huésped una opción privada para que gerencia se entere de los problemas a tiempo.",
-            "primaryLabel": "Agendar demo",
-            "primaryHref": "../demo",
+            "primaryLabel": "Contratar RateTap",
+            "primaryHref": "https://app.ratetapmx.com/contacto?offer=paid_checkout&language=es",
             "secondaryLabel": "Ver la plataforma",
             "secondaryHref": "../get-more-google-reviews-restaurants"
           },
@@ -613,8 +612,8 @@
             "eyebrow": "Make coaching measurable",
             "title": "Want visibility by server, shift, and location?",
             "body": "RateTap gives each staff member a distinct review capture path so managers can see volume, complaints, and consistency without turning hospitality into a script.",
-            "primaryLabel": "Book a demo",
-            "primaryHref": "../demo",
+            "primaryLabel": "Start RateTap",
+            "primaryHref": "https://app.ratetapmx.com/contacto?offer=paid_checkout&language=en",
             "secondaryLabel": "See the software",
             "secondaryHref": "../track-waiter-performance-dashboard"
           },
@@ -726,8 +725,8 @@
             "eyebrow": "Haz medible el coaching",
             "title": "¿Quieres visibilidad por mesero, turno y sucursal?",
             "body": "RateTap le da a cada miembro del staff una ruta distinta de captura para que gerencia vea volumen, quejas y consistencia sin volver el servicio un guion.",
-            "primaryLabel": "Agendar demo",
-            "primaryHref": "../demo",
+            "primaryLabel": "Contratar RateTap",
+            "primaryHref": "https://app.ratetapmx.com/contacto?offer=paid_checkout&language=es",
             "secondaryLabel": "Ver la plataforma",
             "secondaryHref": "../track-waiter-performance-dashboard"
           },
@@ -880,9 +879,9 @@
           "cta": {
             "eyebrow": "Stop guessing on capture tools",
             "title": "Ready to roll out NFC cards for one location?",
-            "body": "Start with a single-location pilot. We ship the cards, wire the per-server attribution, and give every table a private feedback option that reaches your inbox so your team can recover the service issue in real time.",
-            "primaryLabel": "Start a pilot",
-            "primaryHref": "../nfc-google-review-cards-for-restaurants?offer=nfc-pilot&source_page=blog-nfc-vs-qr&source_cluster=tools-comparison#contact",
+            "body": "RateTap is MXN 700 per month per location, paid upfront. Cancel anytime.",
+            "primaryLabel": "Start RateTap",
+            "primaryHref": "https://app.ratetapmx.com/contacto?offer=paid_checkout&language=en&source_page=blog-nfc-vs-qr&source_cluster=tools-comparison",
             "secondaryLabel": "See the platform",
             "secondaryHref": "../restaurant-review-management-software"
           },
@@ -1021,9 +1020,9 @@
           "cta": {
             "eyebrow": "Deja de adivinar con herramientas de captura",
             "title": "¿Listo para activar NFC en una sucursal?",
-            "body": "Empieza con un piloto en una sola sucursal. Mandamos las tarjetas, conectamos la atribución por mesero y damos a cada mesa una opción de feedback privado para que tu equipo pueda recuperar el problema de servicio en tiempo real.",
-            "primaryLabel": "Activar piloto NFC",
-            "primaryHref": "../nfc-google-review-cards-for-restaurants?offer=nfc-pilot&source_page=blog-nfc-vs-qr-es&source_cluster=tools-comparison#contact",
+            "body": "RateTap cuesta MXN 700 al mes por sucursal y se paga por adelantado. Cancela cuando quieras.",
+            "primaryLabel": "Contratar RateTap",
+            "primaryHref": "https://app.ratetapmx.com/contacto?offer=paid_checkout&language=es&source_page=blog-nfc-vs-qr-es&source_cluster=tools-comparison",
             "secondaryLabel": "Ver la plataforma",
             "secondaryHref": "../software-gestion-resenas-restaurantes"
           },
@@ -1185,8 +1184,8 @@
             "eyebrow": "Skip the QR plateau",
             "title": "Want NFC tap cards instead of printing more QR tents?",
             "body": "We ship pre-coded NFC cards, set up per-server attribution, and give every guest a private feedback option that reaches your inbox. Most operators stop using their QR cards within two weeks of switching.",
-            "primaryLabel": "Get NFC cards",
-            "primaryHref": "../nfc-google-review-cards-for-restaurants?offer=nfc-upgrade&source_page=blog-qr-setup&source_cluster=qr-table-setup#contact",
+            "primaryLabel": "Start RateTap",
+            "primaryHref": "https://app.ratetapmx.com/contacto?offer=paid_checkout&source_page=blog-qr-setup&source_cluster=qr-table-setup&language=en",
             "secondaryLabel": "Run the ROI math",
             "secondaryHref": "../roi-calculator"
           },
@@ -1334,8 +1333,8 @@
             "eyebrow": "Salta el techo del QR",
             "title": "¿Quieres tarjetas NFC en lugar de imprimir más tents con QR?",
             "body": "Te mandamos las tarjetas NFC pre-codificadas, configuramos atribución por mesero y damos a cada mesa una opción de feedback privado. La mayoría de operadores deja de usar el QR a las dos semanas del cambio.",
-            "primaryLabel": "Pedir tarjetas NFC",
-            "primaryHref": "../nfc-google-review-cards-for-restaurants?offer=nfc-upgrade&source_page=blog-qr-setup-es&source_cluster=qr-table-setup#contact",
+            "primaryLabel": "Contratar RateTap",
+            "primaryHref": "https://app.ratetapmx.com/contacto?offer=paid_checkout&source_page=blog-qr-setup-es&source_cluster=qr-table-setup&language=es",
             "secondaryLabel": "Calcular ROI",
             "secondaryHref": "../roi-calculator"
           },
@@ -1489,8 +1488,8 @@
             "eyebrow": "Defend the public rating",
             "title": "Want private feedback live in your restaurant this week?",
             "body": "We set up the guest choice screen, the manager alerts, and the recovery dashboard. Most operators see the first recovered guest issue within 48 hours of going live.",
-            "primaryLabel": "Set up reputation defense",
-            "primaryHref": "../stop-bad-restaurant-reviews?offer=protect-pilot&source_page=blog-stop-bad-reviews&source_cluster=reputation-defense#contact",
+            "primaryLabel": "Start RateTap",
+            "primaryHref": "https://app.ratetapmx.com/contacto?offer=paid_checkout&language=en&source_page=blog-stop-bad-reviews&source_cluster=reputation-defense",
             "secondaryLabel": "See how it works",
             "secondaryHref": "../restaurant-review-management-software"
           },
@@ -1630,8 +1629,8 @@
             "eyebrow": "Defiende el rating público",
             "title": "¿Quieres feedback privado activo en tu restaurante esta semana?",
             "body": "Configuramos la pantalla de elección del huésped, las alertas a gerencia y el dashboard de recuperación. La mayoría de operadores ven el primer problema de cliente recuperado dentro de las 48 horas de ir en vivo.",
-            "primaryLabel": "Activar defensa de reputación",
-            "primaryHref": "../evitar-malas-resenas-restaurante?offer=protect-pilot&source_page=blog-detener-malas-resenas-es&source_cluster=reputation-defense#contact",
+            "primaryLabel": "Contratar RateTap",
+            "primaryHref": "https://app.ratetapmx.com/contacto?offer=paid_checkout&language=es&source_page=blog-detener-malas-resenas-es&source_cluster=reputation-defense",
             "secondaryLabel": "Ver cómo funciona",
             "secondaryHref": "../software-gestion-resenas-restaurantes"
           },
@@ -1750,8 +1749,8 @@
             "eyebrow": "Measure what matters",
             "title": "Ready to track real operational KPIs?",
             "body": "RateTap gives you complete visibility into review capture rates, recovered guest issues, and staff performance down to the individual server.",
-            "primaryLabel": "Book a demo",
-            "primaryHref": "../demo",
+            "primaryLabel": "Start RateTap",
+            "primaryHref": "https://app.ratetapmx.com/contacto?offer=paid_checkout&language=en",
             "secondaryLabel": "See the software",
             "secondaryHref": "../restaurant-review-management-software"
           },
@@ -1857,8 +1856,8 @@
             "eyebrow": "Mide lo que importa",
             "title": "¿Listo para medir los KPIs operativos reales?",
             "body": "RateTap te da visibilidad completa sobre tus tasas de captura, problemas de clientes recuperados y desempeño del staff hasta el nivel de cada mesero.",
-            "primaryLabel": "Agendar demo",
-            "primaryHref": "../es/demo",
+            "primaryLabel": "Contratar RateTap",
+            "primaryHref": "https://app.ratetapmx.com/contacto?offer=paid_checkout&language=es",
             "secondaryLabel": "Ver la plataforma",
             "secondaryHref": "../es/software-gestion-resenas-restaurantes"
           },
@@ -1964,8 +1963,8 @@
             "eyebrow": "Switch to RateTap",
             "title": "Tired of complicated SMS flows?",
             "body": "RateTap gives you a faster, more effective way to capture Google reviews directly at the table without asking for phone numbers.",
-            "primaryLabel": "Book a demo",
-            "primaryHref": "../demo",
+            "primaryLabel": "Start RateTap",
+            "primaryHref": "https://app.ratetapmx.com/contacto?offer=paid_checkout&language=en",
             "secondaryLabel": "Compare RateTap vs Ovation",
             "secondaryHref": "../ratetap-vs-ovation"
           },
@@ -2058,8 +2057,8 @@
             "eyebrow": "Cámbiate a RateTap",
             "title": "¿Cansado de flujos SMS complicados?",
             "body": "RateTap te da una forma más rápida y efectiva de capturar reseñas en Google directo en la mesa, sin pedir números de teléfono.",
-            "primaryLabel": "Agendar demo",
-            "primaryHref": "../es/demo",
+            "primaryLabel": "Contratar RateTap",
+            "primaryHref": "https://app.ratetapmx.com/contacto?offer=paid_checkout&language=es",
             "secondaryLabel": "Comparar RateTap vs Ovation",
             "secondaryHref": "../es/ratetap-vs-ovation"
           },
@@ -2168,8 +2167,8 @@
             "eyebrow": "Upgrade your systems",
             "title": "Need the right tool for your playbook?",
             "body": "RateTap provides the exact hardware and software needed to execute a modern, operations-first reputation strategy.",
-            "primaryLabel": "Book a demo",
-            "primaryHref": "../demo",
+            "primaryLabel": "Start RateTap",
+            "primaryHref": "https://app.ratetapmx.com/contacto?offer=paid_checkout&language=en",
             "secondaryLabel": "Explore the platform",
             "secondaryHref": "../restaurant-review-management-software"
           },
@@ -2265,8 +2264,8 @@
             "eyebrow": "Actualiza tus sistemas",
             "title": "¿Necesitas la herramienta adecuada para tu playbook?",
             "body": "RateTap provee el hardware y software exacto necesario para ejecutar una estrategia de reputación moderna.",
-            "primaryLabel": "Agendar demo",
-            "primaryHref": "../es/demo",
+            "primaryLabel": "Contratar RateTap",
+            "primaryHref": "https://app.ratetapmx.com/contacto?offer=paid_checkout&language=es",
             "secondaryLabel": "Explorar la plataforma",
             "secondaryHref": "../es/software-gestion-resenas-restaurantes"
           },
@@ -2365,8 +2364,8 @@
             "body": "See how much a half-star increase could mean for your bottom line, then implement the system to make it happen.",
             "primaryLabel": "Try the ROI Calculator",
             "primaryHref": "../roi-calculator",
-            "secondaryLabel": "Book a demo",
-            "secondaryHref": "../demo"
+            "secondaryLabel": "Start RateTap",
+            "secondaryHref": "https://app.ratetapmx.com/contacto?offer=paid_checkout&language=en"
           },
           "cardSummary": "Understand the true financial impact of your Google rating and learn how to calculate the ROI of better reputation management.",
           "datePublished": "2026-06-26",
@@ -2450,8 +2449,8 @@
             "body": "Mira cuánto podría significar media estrella más para tus ventas, y luego implementa el sistema para lograrlo.",
             "primaryLabel": "Usar Calculadora (EN)",
             "primaryHref": "../roi-calculator",
-            "secondaryLabel": "Agendar demo",
-            "secondaryHref": "../es/demo"
+            "secondaryLabel": "Contratar RateTap",
+            "secondaryHref": "https://app.ratetapmx.com/contacto?offer=paid_checkout&language=es"
           },
           "cardSummary": "Entiende el verdadero impacto financiero de tu calificación en Google y aprende a calcular el ROI de mejorar tu reputación online.",
           "datePublished": "2026-06-26",

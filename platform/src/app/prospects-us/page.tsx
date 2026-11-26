@@ -5,6 +5,9 @@ import * as path from 'path';
 import { notFound, redirect } from 'next/navigation';
 import { verifySession } from '@/lib/session';
 import { isRateTapStaff } from '@/lib/admin';
+import { orderOffer } from '@/lib/order-offer';
+
+const paidPitch = `${orderOffer.en.price} ${orderOffer.en.refund} https://app.ratetapmx.com/contacto?offer=paid_checkout&language=en`;
 
 export const metadata: Metadata = {
   title: 'Key West Prospects — RateTap',
@@ -39,10 +42,10 @@ function makeWhatsAppUrl(p: Prospect): string | null {
 
   const reviews = p.user_ratings_total.toLocaleString();
   const msg =
-    `Hi, I'm the founder of RateTap. I work with restaurant groups — ` +
+    `Hi, I'm the founder of RateTap. I work with restaurant groups. ` +
     `Grupo Estancia (12 locations in Mexico) just hit 4,997 Google reviews with 94% routing to 5-star. ` +
     `I noticed ${p.name} is at ${p.rating}★ with ${reviews} reviews. ` +
-    `Want a free 2-week trial? QR code live same day, NFC cards ship when you convert. No card needed to start.`;
+    paidPitch;
 
   return `https://wa.me/${e164}?text=${encodeURIComponent(msg)}`;
 }
@@ -96,13 +99,13 @@ export default async function KeyWestProspectsPage() {
             Message Template
           </div>
           <p style={{ color: '#CBD5E1', fontSize: '13px', lineHeight: 1.6, margin: 0 }}>
-            {`"Hi, I'm the founder of RateTap. I work with restaurant groups — Grupo Estancia (12 locations in Mexico) just hit 4,997 Google reviews with 94% routing to 5-star. I noticed `}
+            {`"Hi, I'm the founder of RateTap. I work with restaurant groups. Grupo Estancia (12 locations in Mexico) just hit 4,997 Google reviews with 94% routing to 5-star. I noticed `}
             <strong style={{ color: '#F8FAFC' }}>[Restaurant Name]</strong>
             {' is at '}
             <strong style={{ color: '#F8FAFC' }}>[X]★</strong>
             {' with '}
             <strong style={{ color: '#F8FAFC' }}>[N] reviews</strong>
-            {`. Want a free 2-week trial? QR code live same day, NFC cards ship when you convert. No card needed to start."`}
+            {`. ${paidPitch}"`}
           </p>
         </div>
 

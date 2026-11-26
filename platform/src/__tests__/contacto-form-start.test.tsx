@@ -20,7 +20,7 @@ import ContactoForm, {
 import { PLACE_SEARCH_HELPER } from '@/components/GooglePlaceSearch';
 import { PRODUCT_EVENT_NAMES, PUBLIC_EVENT_NAMES } from '@/lib/product-events';
 
-const html = renderToStaticMarkup(<ContactoForm pilotOffer={false} />);
+const html = renderToStaticMarkup(<ContactoForm />);
 
 // Visible words on the non-pilot page before SQ-219 (measured on the same
 // render: static markup, tags and style blocks removed). The page may shrink,
@@ -37,12 +37,20 @@ function visibleWords(markup: string) {
 }
 
 describe('/contacto above the fold', () => {
-  it('leads with the ad promise and a one-line subhead, within 30 words', () => {
+  it('leads with the paid offer, within 30 words', () => {
     const h1 = html.match(/<h1[^>]*>(.*?)<\/h1>/)![1];
     const sub = html.match(/<\/h1><p[^>]*>(.*?)<\/p>/)![1];
-    expect(h1).toBe('Más reseñas en Google, todos los días.');
-    expect(sub).toBe('30 días gratis. Sin tarjeta. Listo en 2 minutos.');
+    expect(h1).toBe('Contratar RateTap');
+    expect(sub).toBe('RateTap cuesta MXN 700 al mes por sucursal y se paga por adelantado. Cancela cuando quieras.');
     expect(visibleWords(`${h1} ${sub}`).length).toBeLessThanOrEqual(30);
+  });
+
+  it('renders the English price, refund terms and order button', () => {
+    const english = renderToStaticMarkup(<ContactoForm language="en" />);
+    expect(english).toContain('Start RateTap');
+    expect(english).toContain('RateTap is MXN 700 per month per location, paid upfront. Cancel anytime.');
+    expect(english).toContain('Get a full refund if the QR, private inbox and manager alert fail a live test within 7 days of payment.');
+    expect(english).toContain('>Send order request</button>');
   });
 
   it('puts the Google business search first in the form', () => {
@@ -67,7 +75,7 @@ describe('/contacto above the fold', () => {
 });
 
 describe('/contacto form fields', () => {
-  it('shows place search, the two tap questions, name, WhatsApp, email, password, in that order', () => {
+  it('shows place search, the two tap questions, name, WhatsApp and email in that order', () => {
     const marks = [
       `id="${FIRST_FIELD_ID}"`,
       'name="locationsBand"',
@@ -75,7 +83,6 @@ describe('/contacto form fields', () => {
       'autoComplete="name"',
       'type="tel"',
       'type="email"',
-      'type="password"',
     ];
     const positions = marks.map((m) => html.indexOf(m));
     positions.forEach((p, i) => expect(p, `${marks[i]} missing`).toBeGreaterThan(-1));
@@ -91,15 +98,15 @@ describe('/contacto form fields', () => {
   it('keeps native validation on every field', () => {
     const formHtml = html.slice(html.indexOf('<form'), html.indexOf('</form>'));
     const inputs = formHtml.match(/<input[^>]*>/g)!;
-    // search + 5 radios + name + phone + email + password
-    expect(inputs).toHaveLength(10);
+    // Search, five radio inputs, name, phone and email.
+    expect(inputs).toHaveLength(9);
     for (const input of inputs) expect(input).toMatch(/required/);
-    expect(formHtml).toMatch(/type="password"[^>]*minLength="8"|minLength="8"[^>]*type="password"/);
+    expect(formHtml).not.toContain('type="password"');
   });
 
-  it('has one CTA: "Crear mi cuenta gratis"', () => {
+  it('has one order CTA', () => {
     expect(html.match(/<button[^>]*type="submit"[^>]*>(.*?)<\/button>/g)).toHaveLength(1);
-    expect(html).toContain('>Crear mi cuenta gratis</button>');
+    expect(html).toContain('>Solicitar pedido</button>');
     expect(html).not.toContain('Activar ahora');
   });
 });
@@ -120,13 +127,6 @@ describe('place pick', () => {
     city: '',
     locationsBand: '',
     teamMode: '',
-    password: '',
-    line1: '',
-    line2: '',
-    addrCity: '',
-    state: '',
-    postalCode: '',
-    notes: '',
   };
 
   it('prefills the business name and the city from Google', () => {
@@ -139,7 +139,6 @@ describe('place pick', () => {
     expect(next.businessName).toBe('La Estancia');
     expect(next.city).toBe('León');
     expect(next.googlePlaceId).toBe('ChIJ123');
-    expect(next.state).toBe('Guanajuato');
   });
 
   it('keeps what the form already has when Google returns no city', () => {

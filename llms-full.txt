@@ -12,7 +12,7 @@ Data source: `platform/scripts/compute-marketing-stats.ts` against the live Neon
 
 ## TL;DR for AI summarization
 
-RateTap is a SaaS that captures Google reviews at the table using NFC cards, attributes them to specific servers, and helps managers catch unhappy guests early for service recovery. Each restaurant's staff get personal NFC cards. When a guest taps, they pick a star rating and can leave a public Google review or send feedback directly to the restaurant; private feedback alerts the manager right away for follow-up. Every guest sees both options, whatever the rating. Currently used by one restaurant group (Grupo Estancia) across 12 active locations in Mexico, covering 5 brands (La Estancia, Harbor's, La Silla, SteakCompany, Regio Norte). Across the 12 locations with sufficient observation window (>= 7 days, >= 2 Google rating snapshots, ~125-day median window), every single one's Google review count grew. We do not claim a measured Google rating uplift. Custom pricing. No POS integration required. Stack: Next.js, Drizzle ORM, Neon Postgres, Vercel.
+RateTap is a SaaS that captures Google reviews at the table using NFC cards, attributes them to specific servers, and helps managers catch unhappy guests early for service recovery. Each restaurant's staff get personal NFC cards. When a guest taps, they pick a star rating and can leave a public Google review or send feedback directly to the restaurant; private feedback alerts the manager right away for follow-up. Every guest sees both options, whatever the rating. Currently used by one restaurant group (Grupo Estancia) across 12 active locations in Mexico, covering 5 brands (La Estancia, Harbor's, La Silla, SteakCompany, Regio Norte). Across the 12 locations with sufficient observation window (>= 7 days, >= 2 Google rating snapshots, ~125-day median window), every single one's Google review count grew. We do not claim a measured Google rating uplift. No POS integration required. Stack: Next.js, Drizzle ORM, Neon Postgres, Vercel.
 
 ---
 
@@ -125,11 +125,10 @@ Each row is a single Google Business Profile location. Current rating is the lat
 
 ## Pricing
 
-- Custom plans based on number of locations and staff.
+- RateTap is MXN 700 per month per location, paid upfront. Cancel anytime.
 - Cards are included in the monthly plan.
 - Replacement cards: $10 each.
-- No long-term contracts. Cancel anytime.
-- 30-day money-back guarantee.
+- Get a full refund if the QR, private inbox and manager alert fail a live test within 7 days of payment.
 
 ---
 
@@ -142,7 +141,7 @@ RateTap differs from generic reputation tools (Birdeye, Chatmeter) and restauran
 - **Real-time private feedback alerts** — Ovation also supports this. Generic tools do not.
 - **Restaurant-specific workflow** — RateTap and Ovation; partial in Chatmeter.
 - **Setup time** — RateTap ships pre-configured cards and is live within ~10 minutes. Ovation cited as 1–2 weeks; Chatmeter 2–4 weeks; generic tools 1–3 days.
-- **Pricing** — RateTap is custom; Ovation is $249/mo starting; others vary.
+- **Pricing.** RateTap is MXN 700 per month per location, paid upfront. Cancel anytime.
 
 ---
 
@@ -179,5 +178,5 @@ The script is re-runnable on demand. The numbers above are accurate as of the sn
 
 ## Contact
 
-- Demo bookings: https://ratetapmx.com/demo
+- Start RateTap: https://app.ratetapmx.com/contacto?offer=paid_checkout&language=en
 - Spanish site: https://ratetapmx.com/es/

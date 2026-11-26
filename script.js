@@ -19,7 +19,7 @@ const SPANISH_SLUG_MAP = {
     'restaurant-review-management-software': 'software-gestion-resenas-restaurantes'
 };
 
-const TRIAL_SIGNUP_URL = 'https://app.ratetapmx.com/contacto';
+const PAID_CONTACT_URL = 'https://app.ratetapmx.com/contacto';
 
 const IMAGE_DIMENSIONS = {
     'assets/og-image.png': { width: 2848, height: 1504 },
@@ -36,27 +36,17 @@ const IMAGE_DIMENSIONS = {
 };
 
 function isSpanishPage() {
-    const path = window.location.pathname || '';
-    return path === '/es' || path === '/es/' || path.startsWith('/es/') || path.includes('/es/');
+    return document.documentElement.lang.toLowerCase().startsWith('es');
 }
 
-const FUNNEL_PAGE_CONFIG = {
+const NAV_ATTRIBUTION = {
     '/es/software-gestion-resenas-restaurantes': {
-        primaryCtaLabel: 'Auditoría gratis',
-        navHref: '/contacto?offer=google-review-audit&source_page=software-gestion-resenas-restaurantes&source_cluster=spanish-bofu#contacto-form',
-        navOffer: 'google-review-audit',
-        navSourcePage: 'software-gestion-resenas-restaurantes',
-        navSourceCluster: 'spanish-bofu'
-    },
-    '/es/mejorar-calificacion-google-restaurante': {
-        primaryCtaLabel: 'Activar piloto gratis'
+        sourcePage: 'software-gestion-resenas-restaurantes',
+        sourceCluster: 'spanish-bofu'
     },
     '/es/blog/restaurante-bajo-calificacion-google': {
-        primaryCtaLabel: 'Activar piloto gratis',
-        navHref: '/es/mejorar-calificacion-google-restaurante?offer=rating-recovery-pilot&source_page=blog-restaurante-bajo-calificacion-google&source_cluster=rating-recovery#contact',
-        navOffer: 'rating-recovery-pilot',
-        navSourcePage: 'blog-restaurante-bajo-calificacion-google',
-        navSourceCluster: 'rating-recovery'
+        sourcePage: 'blog-restaurante-bajo-calificacion-google',
+        sourceCluster: 'rating-recovery'
     }
 };
 
@@ -65,7 +55,7 @@ function getCurrentPath() {
 
     if (window.location.protocol === 'file:') {
         const normalized = path.replace(/\\/g, '/');
-        const knownPaths = [...Object.keys(FUNNEL_PAGE_CONFIG), '/es/demo', '/demo', '/es/blog', '/blog'];
+        const knownPaths = [...Object.keys(NAV_ATTRIBUTION), '/es/blog', '/blog'];
         const matched = knownPaths.find(candidate => {
             return normalized.endsWith(`${candidate}.html`) || normalized.endsWith(`${candidate}/index.html`);
         });
@@ -78,43 +68,21 @@ function getCurrentPath() {
     return withoutHtml.replace(/\/+$/, '') || '/';
 }
 
-function getActiveFunnelConfig() {
-    return FUNNEL_PAGE_CONFIG[getCurrentPath()] || null;
-}
-
 function getPrimaryCtaLabel() {
-    const funnelConfig = getActiveFunnelConfig();
-    if (funnelConfig?.primaryCtaLabel) {
-        return funnelConfig.primaryCtaLabel;
-    }
-
-    return isSpanishPage() ? 'Pruébalo gratis' : 'Try it free';
+    return isSpanishPage() ? 'Contratar RateTap' : 'Start RateTap';
 }
 
-function getDemoPageHref() {
-    if (window.location.protocol === 'file:') {
-        return 'demo.html';
-    }
-
-    return isSpanishPage() ? '/es/demo' : '/demo';
+function getPricingHref() {
+    return isSpanishPage() ? '/es/#pricing' : '/#pricing';
 }
 
-function getTrialSignupUrl(link) {
-    const url = new URL(TRIAL_SIGNUP_URL);
-    const sourcePage = link?.dataset?.sourcePage || getPageIdentifier();
-    const sourceCluster = link?.dataset?.sourceCluster || '';
-    const language = link?.dataset?.language || (isSpanishPage() ? 'es' : 'en');
-    const offer = link?.dataset?.funnelOffer || 'trial_checkout';
-
-    url.searchParams.set('offer', offer);
-    url.searchParams.set('source_page', sourcePage);
-    if (sourceCluster) {
-        url.searchParams.set('source_cluster', sourceCluster);
-    }
-    url.searchParams.set('language', language);
+function getPaidContactUrl(link) {
+    const url = new URL(PAID_CONTACT_URL);
+    url.searchParams.set('offer', 'paid_checkout');
+    url.searchParams.set('language', isSpanishPage() ? 'es' : 'en');
+    url.searchParams.set('source_page', getPageIdentifier());
     url.searchParams.set('cta_context', getFunnelContext(link));
     preserveCampaignParams(url);
-
     return url;
 }
 
@@ -151,7 +119,6 @@ function getFunnelContext(link) {
     if (link.dataset.funnelContext) return link.dataset.funnelContext;
     if (link.closest('.nav-actions')) return 'nav';
     if (link.closest('.hero-cta')) return 'hero';
-    if (link.closest('.pilot-inline-cta')) return 'mid_page';
     if (link.closest('.blog-rail')) return 'blog_rail';
     if (link.closest('.blog-cta-card')) return 'blog_body';
     if (link.closest('.cta-content')) return 'signup_section';
@@ -159,18 +126,6 @@ function getFunnelContext(link) {
     if (link.closest('footer')) return 'footer';
     return 'inline';
 }
-
-// Map dataLayer event names to Meta Pixel event names. Events not in this map
-// are pushed to dataLayer (for GTM/GA4) but not forwarded to Meta.
-// whatsapp_click is intentionally NOT mapped — Meta ad sets must never optimize
-// for "Contact" on this account.
-const META_EVENT_MAP = {
-    cta_click: 'SeoTrialCtaClick',
-    signup_form_submit: 'TrialSignupSubmit',
-    signup_completed: 'CompleteRegistration',
-    seo_trial_cta_click: 'SeoTrialCtaClick',
-    trial_signup_submit: 'TrialSignupSubmit'
-};
 
 function trackLeadEvent(eventName, payload = {}) {
     const eventPayload = {
@@ -184,29 +139,8 @@ function trackLeadEvent(eventName, payload = {}) {
         window.dataLayer.push({ event: eventName, ...eventPayload });
     }
 
-    const metaEvent = META_EVENT_MAP[eventName];
-    if (metaEvent && typeof window.fbq === 'function') {
-        window.fbq('trackCustom', metaEvent, eventPayload);
-    }
-}
-
-function persistFunnelTouch(payload) {
-    try {
-        sessionStorage.setItem('ratetap-last-funnel-touch', JSON.stringify({
-            ...payload,
-            captured_at: Date.now()
-        }));
-    } catch (error) {
-        console.log('Unable to persist funnel touch', error);
-    }
-}
-
-function readPersistedFunnelTouch() {
-    try {
-        const raw = sessionStorage.getItem('ratetap-last-funnel-touch');
-        return raw ? JSON.parse(raw) : null;
-    } catch (error) {
-        return null;
+    if (eventName === 'cta_click' && payload.offer === 'paid_checkout' && typeof window.fbq === 'function') {
+        window.fbq('trackCustom', 'PaidCtaClick', eventPayload);
     }
 }
 
@@ -231,13 +165,14 @@ function buildFunnelUrl(link) {
         return null;
     }
 
-    const offer = link.dataset.funnelOffer || url.searchParams.get('offer');
+    const paidContact = url.origin + url.pathname === PAID_CONTACT_URL;
+    const offer = paidContact ? 'paid_checkout' : link.dataset.funnelOffer || url.searchParams.get('offer');
     if (!offer) return url;
 
     const sourcePage = link.dataset.sourcePage || url.searchParams.get('source_page') || getPageIdentifier();
     const sourceCluster = link.dataset.sourceCluster || url.searchParams.get('source_cluster') || '';
     const language = link.dataset.language || url.searchParams.get('language') || (isSpanishPage() ? 'es' : 'en');
-    const ctaContext = getFunnelContext(link);
+    const ctaContext = link.dataset.funnelContext || url.searchParams.get('cta_context') || getFunnelContext(link);
 
     url.searchParams.set('offer', offer);
     url.searchParams.set('source_page', sourcePage);
@@ -256,30 +191,20 @@ function getFunnelPayload(link) {
     const searchParams = url ? url.searchParams : new URLSearchParams();
 
     return {
-        offer: link.dataset.funnelOffer || searchParams.get('offer') || '',
+        offer: searchParams.get('offer') || '',
         source_page: link.dataset.sourcePage || searchParams.get('source_page') || getPageIdentifier(),
         source_cluster: link.dataset.sourceCluster || searchParams.get('source_cluster') || '',
-        cta_context: getFunnelContext(link),
+        cta_context: searchParams.get('cta_context') || getFunnelContext(link),
         destination: url ? normalizeHref(url.toString()) : `${getCurrentPath()}${link.getAttribute('href') || ''}`,
         link_label: (link.textContent || '').trim()
     };
 }
 
-function configureOfferFunnels() {
-    const funnelConfig = getActiveFunnelConfig();
-    if (!funnelConfig?.navHref) return;
-
-    const navCta = document.querySelector('.nav-actions a.btn.btn-primary[href]');
-    if (!navCta) return;
-
-    navCta.setAttribute('href', funnelConfig.navHref);
-    navCta.dataset.funnelOffer = funnelConfig.navOffer || '';
-    navCta.dataset.sourcePage = funnelConfig.navSourcePage || getPageIdentifier();
-    navCta.dataset.sourceCluster = funnelConfig.navSourceCluster || '';
-    navCta.dataset.funnelContext = 'nav';
-    if (funnelConfig.primaryCtaLabel) {
-        navCta.textContent = funnelConfig.primaryCtaLabel;
-        navCta.setAttribute('aria-label', funnelConfig.primaryCtaLabel);
+function configurePaidCtas() {
+    const attribution = NAV_ATTRIBUTION[getCurrentPath()];
+    const navCta = getNavCtaLink();
+    if (attribution && navCta) {
+        Object.assign(navCta.dataset, attribution);
     }
 }
 
@@ -299,12 +224,11 @@ function wireFunnelLinks() {
 
         link.addEventListener('click', () => {
             const payload = getFunnelPayload(link);
-            persistFunnelTouch(payload);
             trackLeadEvent('cta_click', {
                 ...payload,
                 cta_label: (link.textContent || '').trim().slice(0, 80),
                 cta_destination: link.getAttribute('href') || '',
-                cta_section: getFunnelContext(link)
+                cta_section: payload.cta_context
             });
         });
 
@@ -347,272 +271,6 @@ function wireGenericCtas() {
             });
         }
     }, true);
-}
-
-// Fires once when a visitor lands on the self-serve signup page.
-function fireSignupStarted() {
-    const path = getCurrentPath();
-    if (!/\/get-started(\.html)?$/.test(path)) return;
-    if (sessionStorage.getItem('ratetap-signup-started-fired') === '1') return;
-
-    const persistedTouch = readPersistedFunnelTouch() || {};
-    const params = new URLSearchParams(window.location.search || '');
-    trackLeadEvent('signup_started', {
-        source_page: params.get('source_page') || persistedTouch.source_page || 'direct',
-        offer: params.get('offer') || persistedTouch.offer || '',
-        cta_section: persistedTouch.cta_context || ''
-    });
-    try { sessionStorage.setItem('ratetap-signup-started-fired', '1'); } catch (e) {}
-}
-
-function ensureHiddenInput(form, name, value) {
-    let field = form.querySelector(`input[name="${name}"]`);
-    if (!field) {
-        field = document.createElement('input');
-        field.type = 'hidden';
-        field.name = name;
-        form.appendChild(field);
-    }
-    field.value = value;
-    return field;
-}
-
-function applyLeadAttribution(form) {
-    const params = new URLSearchParams(window.location.search || '');
-    const persistedTouch = readPersistedFunnelTouch() || {};
-    const originCtaContext = params.get('cta_context') || '';
-    const lastCtaContext = persistedTouch.cta_context || originCtaContext || form.dataset.defaultContext || 'organic';
-
-    const payload = {
-        offer: params.get('offer') || persistedTouch.offer || form.dataset.defaultOffer || '',
-        source_page: params.get('source_page') || persistedTouch.source_page || form.dataset.sourcePage || getPageIdentifier(),
-        source_cluster: params.get('source_cluster') || persistedTouch.source_cluster || form.dataset.sourceCluster || '',
-        cta_context: lastCtaContext,
-        origin_cta_context: originCtaContext,
-        language: params.get('language') || (isSpanishPage() ? 'es' : 'en'),
-        landing_path: getCurrentPath(),
-        landing_url: window.location.href,
-        referrer: document.referrer || '',
-        utm_source: params.get('utm_source') || persistedTouch.utm_source || '',
-        utm_medium: params.get('utm_medium') || persistedTouch.utm_medium || '',
-        utm_campaign: params.get('utm_campaign') || persistedTouch.utm_campaign || '',
-        utm_term: params.get('utm_term') || persistedTouch.utm_term || '',
-        utm_content: params.get('utm_content') || persistedTouch.utm_content || ''
-    };
-
-    Object.entries(payload).forEach(([name, value]) => {
-        ensureHiddenInput(form, name, value);
-    });
-
-    return payload;
-}
-
-function getLeadApiEndpoint() {
-    const override = document.querySelector('meta[name="ratetap-leads-api"]');
-    if (override && override.getAttribute('content')) {
-        return override.getAttribute('content');
-    }
-
-    const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-    if (isLocal) {
-        return 'http://localhost:3100/api/leads/create';
-    }
-
-    return 'https://app.ratetapmx.com/api/leads/create';
-}
-
-function getFormFieldValue(form, names) {
-    for (const name of names) {
-        const field = form.querySelector(`[name="${name}"]`);
-        if (field && typeof field.value === 'string' && field.value.trim()) {
-            return field.value.trim();
-        }
-    }
-    return '';
-}
-
-function shouldUseFirstPartyLeadApi(form) {
-    if (form.dataset.firstPartyLeadApi === 'false') return false;
-    if (form.dataset.firstPartyLeadApi === 'true') return true;
-
-    const action = form.getAttribute('action') || '';
-    return action.includes('formsubmit.co');
-}
-
-function getLeadFormStatus(form) {
-    let status = form.querySelector('[data-lead-api-status]');
-    if (status) return status;
-
-    status = document.createElement('p');
-    status.setAttribute('data-lead-api-status', 'true');
-    status.setAttribute('aria-live', 'polite');
-    status.style.margin = '0.25rem 0 0';
-    status.style.fontSize = '0.9rem';
-
-    const submitButton = form.querySelector('button[type="submit"], input[type="submit"]');
-    if (submitButton) {
-        submitButton.insertAdjacentElement('afterend', status);
-    } else {
-        form.appendChild(status);
-    }
-
-    return status;
-}
-
-function buildFirstPartyLeadPayload(form, attribution) {
-    const firstName = getFormFieldValue(form, ['first_name', 'firstName']);
-    const lastName = getFormFieldValue(form, ['last_name', 'lastName']);
-    const joinedName = [firstName, lastName].filter(Boolean).join(' ').trim();
-
-    return {
-        name: getFormFieldValue(form, ['name', 'contact_name', 'contactName', 'your-name']) || joinedName,
-        businessName: getFormFieldValue(form, [
-            'businessName',
-            'business_name',
-            'restaurant_name',
-            'restaurant-name',
-            'restaurant',
-            'company',
-            'company_name'
-        ]),
-        email: getFormFieldValue(form, ['email']),
-        phone: getFormFieldValue(form, ['phone', 'telefono', 'tel', 'whatsapp']),
-        city: getFormFieldValue(form, ['city', 'ciudad']),
-        source: attribution.source_page || form.dataset.sourcePage || getPageIdentifier(),
-        landingPath: attribution.landing_path || getCurrentPath(),
-        utmSource: attribution.utm_source || '',
-        utmMedium: attribution.utm_medium || '',
-        utmCampaign: attribution.utm_campaign || '',
-        utmTerm: attribution.utm_term || '',
-        utmContent: attribution.utm_content || '',
-        offer: attribution.offer || form.dataset.defaultOffer || 'demo',
-        metadata: {
-            form_id: form.id || 'lead-form',
-            source_cluster: attribution.source_cluster || '',
-            cta_context: attribution.cta_context || '',
-            origin_cta_context: attribution.origin_cta_context || '',
-            language: attribution.language || (isSpanishPage() ? 'es' : 'en'),
-            referrer: attribution.referrer || document.referrer || '',
-            landing_url: attribution.landing_url || window.location.href,
-            preferred_date: getFormFieldValue(form, ['preferred_date', 'preferredDate']),
-            preferred_time: getFormFieldValue(form, ['preferred_time', 'preferredTime'])
-        }
-    };
-}
-
-async function submitFirstPartyLeadForm(event, form, attribution) {
-    event.preventDefault();
-
-    const status = getLeadFormStatus(form);
-    const submitButton = form.querySelector('button[type="submit"], input[type="submit"]');
-    const originalText = submitButton ? submitButton.textContent : '';
-
-    if (submitButton) {
-        submitButton.disabled = true;
-        submitButton.textContent = isSpanishPage() ? 'Enviando...' : 'Sending...';
-    }
-    status.style.color = 'var(--text-secondary)';
-    status.textContent = isSpanishPage() ? 'Guardando solicitud...' : 'Saving request...';
-
-    try {
-        const response = await fetch(getLeadApiEndpoint(), {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(buildFirstPartyLeadPayload(form, attribution)),
-            mode: 'cors'
-        });
-
-        let result = null;
-        try {
-            result = await response.json();
-        } catch {
-            result = null;
-        }
-
-        if (!response.ok || !result || result.ok !== true) {
-            throw new Error(result && result.error ? result.error : 'lead_api_failed');
-        }
-
-        if (typeof fbq === 'function' && result.metaEventId) {
-            fbq('track', 'Lead', {
-                content_name: 'commercial_lead',
-                content_category: 'commercial_lead',
-                currency: 'MXN',
-                value: 0
-            }, { eventID: result.metaEventId });
-        }
-
-        const nextUrl = getFormFieldValue(form, ['_next']);
-        if (nextUrl) {
-            window.location.href = nextUrl;
-            return;
-        }
-
-        status.style.color = 'var(--success)';
-        status.textContent = isSpanishPage()
-            ? 'Solicitud recibida. Te contactaremos pronto.'
-            : 'Request received. We will contact you shortly.';
-        form.reset();
-        applyLeadAttribution(form);
-    } catch (error) {
-        console.error('[lead-form] first-party submission failed:', error);
-        status.style.color = 'var(--danger, #b91c1c)';
-        status.textContent = isSpanishPage()
-            ? 'No pudimos guardar la solicitud. Intenta de nuevo o escríbenos por WhatsApp.'
-            : 'We could not save the request. Try again or contact us by WhatsApp.';
-    } finally {
-        if (submitButton) {
-            submitButton.disabled = false;
-            submitButton.textContent = originalText;
-        }
-    }
-}
-
-function wireLeadForms() {
-    const leadForms = document.querySelectorAll('form[data-lead-form], #contact-form, #demo-form, #lead-form');
-
-    leadForms.forEach(form => {
-        applyLeadAttribution(form);
-
-        if (form.dataset.leadTrackingBound === 'true') return;
-
-        form.addEventListener('submit', (event) => {
-            const payload = applyLeadAttribution(form);
-            trackLeadEvent('signup_form_submit', {
-                ...payload,
-                form_id: form.id || 'lead-form'
-            });
-
-            if (shouldUseFirstPartyLeadApi(form)) {
-                submitFirstPartyLeadForm(event, form, payload);
-            }
-        });
-
-        form.dataset.leadTrackingBound = 'true';
-    });
-}
-
-function renderFormThanksState() {
-    const params = new URLSearchParams(window.location.search || '');
-    if (params.get('thanks') !== '1') return;
-
-    const form = document.querySelector('#contact-form, #demo-form, form[data-lead-form]');
-    if (!form || form.dataset.thanksRendered === 'true') return;
-
-    const card = document.createElement('div');
-    card.className = 'card reveal';
-    card.style.padding = '1.5rem';
-    card.style.background = 'rgba(77, 166, 255, 0.08)';
-    card.style.border = '1px solid rgba(77, 166, 255, 0.2)';
-    card.style.marginBottom = '1.25rem';
-    card.innerHTML = `
-        <strong style="display:block; margin-bottom:0.5rem;">${isSpanishPage() ? 'Recibimos tu solicitud.' : 'We received your request.'}</strong>
-        <p style="margin:0; color: var(--text-secondary);">${isSpanishPage() ? 'Te contactaremos pronto para activar el siguiente paso del piloto.' : 'We will reach out shortly with the next step for your pilot.'}</p>
-    `;
-
-    form.parentNode.insertBefore(card, form);
-    form.style.display = 'none';
-    form.dataset.thanksRendered = 'true';
 }
 
 function showLanguageSuggestion() {
@@ -752,60 +410,6 @@ function applyImagePerformanceTweaks() {
     });
 }
 
-function standardizePrimaryCtas() {
-    const standardLabel = getPrimaryCtaLabel();
-    const primaryLinkSelector = 'a.btn.btn-primary[href]';
-
-    document.querySelectorAll(primaryLinkSelector).forEach(link => {
-        // Pages that author their own CTA (label + href) opt out via these attributes.
-        if (link.dataset.preserveLabel === 'true' || link.hasAttribute('data-funnel-context')) return;
-
-        const href = normalizeHref(link.getAttribute('href')).toLowerCase();
-        const isDemoOrContactCta = href.includes('demo') || href === '#contact' || href === '/#contact';
-        const isProminentPlacement = Boolean(link.closest('.nav-actions, .hero, .hero-cta'));
-        if (!isDemoOrContactCta || !isProminentPlacement) return;
-
-        link.textContent = standardLabel;
-        link.setAttribute('aria-label', standardLabel);
-    });
-}
-
-function isTrialSignupIntent(link) {
-    const href = normalizeHref(link.getAttribute('href')).toLowerCase();
-    if (href !== '/demo' && href !== '/es/demo' && href !== 'demo.html') return false;
-
-    const label = (link.textContent || '').trim().toLowerCase();
-    const strongTrialWords = [
-        'get started',
-        'start capturing',
-        'get my cards',
-        'start trial',
-        'iniciar prueba',
-        'activar piloto',
-        'pedir mis tarjetas',
-        'proteger mi restaurante'
-    ];
-
-    return strongTrialWords.some(word => label.includes(word));
-}
-
-function routeTrialSignupCtas() {
-    document.querySelectorAll('a.btn[href]').forEach(link => {
-        if (!isTrialSignupIntent(link)) return;
-
-        const signupUrl = getTrialSignupUrl(link);
-        link.setAttribute('href', signupUrl.toString());
-        link.dataset.funnelOffer = link.dataset.funnelOffer || 'trial_checkout';
-        link.dataset.sourcePage = link.dataset.sourcePage || getPageIdentifier();
-
-        const label = isSpanishPage() ? 'Iniciar prueba de 15 días' : 'Start 15-day trial';
-        if (link.dataset.preserveLabel !== 'true') {
-            link.textContent = label;
-            link.setAttribute('aria-label', label);
-        }
-    });
-}
-
 function insertTrustStrip() {
     if (document.querySelector('.trust-strip') || document.querySelector('.hero-trust') || document.querySelector('.hero-proof-row')) return;
 
@@ -836,7 +440,7 @@ function removeFooterPlaceholderLinks() {
         const label = (link.textContent || '').trim().toLowerCase();
         const isContactLink = label === 'contact' || label === 'contacto';
         if (isContactLink) {
-            link.setAttribute('href', `${getDemoPageHref()}#demo-form`);
+            link.setAttribute('href', getPaidContactUrl(link).toString());
             return;
         }
 
@@ -853,105 +457,14 @@ function repairBrokenContactAnchors() {
     const hasContactSection = Boolean(document.getElementById('contact'));
     if (hasContactSection) return;
 
-    const fallbackHref = `${getDemoPageHref()}#demo-form`;
+    const fallbackHref = getPricingHref();
     document.querySelectorAll('a[href="#contact"], a[href="/#contact"]').forEach(link => {
         link.setAttribute('href', fallbackHref);
     });
 }
 
-function getFieldWrapper(form, field, wrappers) {
-    const wrapper = field.closest('.form-group');
-    if (wrapper && wrapper.closest('form') === form) return wrapper;
-    return wrappers.find(candidate => candidate.contains(field)) || field.parentElement;
-}
-
-function ensureNameField(form, restaurantField) {
-    let nameField = form.querySelector('#your-name, [name="your-name"]');
-    if (nameField) return nameField;
-
-    const restaurantWrapper = restaurantField.closest('.form-group') || restaurantField.parentElement;
-    if (!restaurantWrapper || !restaurantWrapper.parentElement) return null;
-
-    const nameWrapper = restaurantWrapper.cloneNode(true);
-    const input = nameWrapper.querySelector('input, textarea');
-    if (!input) return null;
-
-    const isSpanish = isSpanishPage();
-    input.type = 'text';
-    input.id = 'your-name';
-    input.name = 'your-name';
-    input.value = '';
-    input.required = true;
-    input.placeholder = isSpanish ? 'Tu Nombre' : 'Your Name';
-
-    const label = nameWrapper.querySelector('label');
-    if (label) {
-        label.textContent = isSpanish ? 'Tu Nombre' : 'Your Name';
-    }
-
-    restaurantWrapper.insertAdjacentElement('afterend', nameWrapper);
-    nameField = nameWrapper.querySelector('#your-name, [name="your-name"]');
-    return nameField;
-}
-
-function simplifyLeadForm(form) {
-    if (!form || form.classList.contains('lead-form-simplified')) return;
-
-    const restaurantField = form.querySelector('#restaurant-name, [name="restaurant-name"]');
-    let nameField = form.querySelector('#your-name, [name="your-name"]');
-    const emailField = form.querySelector('#email, [name="email"], input[type="email"]');
-    if (restaurantField && !nameField) {
-        nameField = ensureNameField(form, restaurantField);
-    }
-    if (!restaurantField || !nameField || !emailField) return;
-
-    let wrappers = Array.from(form.querySelectorAll('.form-group')).filter(wrapper => wrapper.closest('form') === form);
-    if (!wrappers.length) {
-        wrappers = Array.from(form.children).filter(child => {
-            return child.matches && child.matches('div') && child.querySelector('input, select, textarea');
-        });
-    }
-    if (!wrappers.length) return;
-
-    const requiredWrappers = new Set([
-        getFieldWrapper(form, restaurantField, wrappers),
-        getFieldWrapper(form, nameField, wrappers),
-        getFieldWrapper(form, emailField, wrappers)
-    ]);
-
-    const optionalWrappers = wrappers.filter(wrapper => !requiredWrappers.has(wrapper));
-    if (!optionalWrappers.length) return;
-
-    const details = document.createElement('details');
-    details.className = 'optional-form-details';
-
-    const summary = document.createElement('summary');
-    summary.textContent = isSpanishPage() ? 'Agregar detalles opcionales' : 'Add optional details';
-    details.appendChild(summary);
-
-    optionalWrappers.forEach(wrapper => {
-        wrapper.querySelectorAll('[required]').forEach(input => input.removeAttribute('required'));
-        details.appendChild(wrapper);
-    });
-
-    const submitButton = form.querySelector('button[type="submit"], input[type="submit"]');
-    if (submitButton) {
-        form.insertBefore(details, submitButton);
-    } else {
-        form.appendChild(details);
-    }
-
-    form.classList.add('lead-form-simplified');
-}
-
 function getNavCtaLink() {
-    return document.querySelector('.nav-actions a.btn.btn-primary[href]');
-}
-
-// Pages with a real on-page lead form keep the sticky bar anchored to it.
-function getLeadFormAnchor() {
-    const formId = ['contact-form', 'contacto-form'].find(id => document.getElementById(id));
-    return formId ? `#${formId}` : '';
+    return document.querySelector('.nav-actions a[data-funnel-context="nav"][href]');
 }
 
 // Mirrors the header CTA: same href, with cta_context swapped to mobile_sticky.
@@ -969,16 +482,13 @@ function getMirroredCtaHref(sourceLink) {
 }
 
 function injectMobileStickyCta() {
-    if (document.querySelector('.mobile-sticky-cta')) return;
-    if (window.location.pathname.endsWith('/demo') || window.location.pathname.endsWith('/demo.html')) return;
+    if (document.querySelector('.mobile-sticky-cta, .hero[data-photo-hero], .hero--photo')) return;
 
+    const primaryActions = document.querySelectorAll('main .btn-primary, .stripe-btn');
     const sourceLink = getNavCtaLink()
         || document.querySelector('.hero a.btn.btn-primary[href]')
         || document.querySelector('a.btn.btn-primary[href]');
-    const funnelConfig = getActiveFunnelConfig();
-    const label = funnelConfig?.primaryCtaLabel
-        || (sourceLink?.textContent || '').trim()
-        || getPrimaryCtaLabel();
+    const label = getPrimaryCtaLabel();
 
     const ctaBar = document.createElement('div');
     ctaBar.className = 'mobile-sticky-cta';
@@ -995,61 +505,24 @@ function injectMobileStickyCta() {
                 stickyLink.dataset[key] = sourceLink.dataset[key];
             }
         });
-        if (sourceLink.dataset.preserveLabel === 'true') {
-            stickyLink.dataset.preserveLabel = 'true';
-        }
     }
 
     stickyLink.setAttribute(
         'href',
-        getLeadFormAnchor()
-            || getMirroredCtaHref(sourceLink)
-            || getTrialSignupUrl(stickyLink).toString()
+        getMirroredCtaHref(sourceLink) || getPaidContactUrl(stickyLink).toString()
     );
-}
 
-// Form handling
-function handleFormSubmit(event) {
-    event.preventDefault();
-
-    const form = event.target;
-    const submitBtn = form.querySelector('button[type="submit"]');
-    if (!submitBtn) return;
-
-    const originalText = submitBtn.textContent;
-    const originalDisplay = form.style.display;
-
-    const isSpanish = window.location.pathname.includes('/es/');
-
-    submitBtn.textContent = isSpanish ? 'Procesando...' : 'Processing...';
-    submitBtn.disabled = true;
-
-    // Simulate form submission
-    setTimeout(() => {
-        submitBtn.textContent = originalText;
-        submitBtn.disabled = false;
-
-        const successMessage = document.createElement('div');
-        successMessage.style.padding = '1rem';
-        successMessage.style.marginTop = '1rem';
-        successMessage.style.background = '#ECFDF5'; // Green 50
-        successMessage.style.color = '#065F46'; // Green 800
-        successMessage.style.fontWeight = '600';
-        successMessage.style.textAlign = 'center';
-
-        successMessage.textContent = isSpanish
-            ? '¡Gracias! Te contactaremos pronto.'
-            : 'Thank you! We\'ll be in touch shortly.';
-
-        form.parentNode.insertBefore(successMessage, form);
-        form.style.display = 'none';
-
-        setTimeout(() => {
-            successMessage.remove();
-            form.style.display = originalDisplay || 'flex';
-            form.reset();
-        }, 5000);
-    }, 2000);
+    if (primaryActions.length && 'IntersectionObserver' in window) {
+        const visibleActions = new Set();
+        const observer = new IntersectionObserver(entries => {
+            for (const entry of entries) {
+                if (entry.isIntersecting) visibleActions.add(entry.target);
+                else visibleActions.delete(entry.target);
+            }
+            ctaBar.hidden = visibleActions.size > 0;
+        });
+        primaryActions.forEach(action => observer.observe(action));
+    }
 }
 
 // Mobile menu toggle
@@ -1179,27 +652,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Quick-win UX enhancements
     applyImagePerformanceTweaks();
-    configureOfferFunnels();
-    routeTrialSignupCtas();
-    standardizePrimaryCtas();
+    configurePaidCtas();
     insertTrustStrip();
     removeFooterPlaceholderLinks();
     repairBrokenContactAnchors();
-    renderFormThanksState();
-
-    // Form submission - handled by Formsubmit.co (no JS override)
-    const contactForms = document.querySelectorAll('#contact-form');
-    contactForms.forEach(form => {
-        simplifyLeadForm(form);
-    });
 
     // Mobile menu toggle
     ensureMobileMenuToggle();
     injectMobileStickyCta();
     wireFunnelLinks();
-    wireLeadForms();
     wireGenericCtas();
-    fireSignupStarted();
 
     // FAQ Accordion
     const faqItems = document.querySelectorAll('.faq-item');

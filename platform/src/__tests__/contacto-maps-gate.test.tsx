@@ -31,7 +31,7 @@ describe('Google Maps gate', () => {
     const gate = body.indexOf('needsMapsGate(form, confirmedOnMapsRef.current)');
     expect(gate).toBeGreaterThan(-1);
     expect(gate).toBeLessThan(body.indexOf("track('signup_submit'"));
-    expect(gate).toBeLessThan(body.indexOf("fetch('/api/signup/create-checkout'"));
+    expect(gate).toBeLessThan(body.indexOf("fetch('/api/leads/create'"));
   });
 
   it('offers Google profile creation and a continue path, in few words', () => {

@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from 'react';
 import GooglePlaceSearch, {
   type PlaceSelection,
 } from '@/components/GooglePlaceSearch';
-import { getSessionId, track } from '@/lib/analytics-client';
+import { track } from '@/lib/analytics-client';
+import { orderOffer } from '@/lib/order-offer';
 import type { LocationsBand, TeamMode } from '@/lib/onboarding-profile';
 
 const PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID ?? '1578821303344121';
@@ -19,13 +20,6 @@ export type Form = {
   city: string;
   locationsBand: '' | LocationsBand;
   teamMode: '' | TeamMode;
-  password: string;
-  line1: string;
-  line2: string;
-  addrCity: string;
-  state: string;
-  postalCode: string;
-  notes: string;
 };
 
 const EMPTY: Form = {
@@ -37,18 +31,10 @@ const EMPTY: Form = {
   city: '',
   locationsBand: '',
   teamMode: '',
-  password: '',
-  line1: '',
-  line2: '',
-  addrCity: '',
-  state: '',
-  postalCode: '',
-  notes: '',
 };
 
 /**
- * Picking the business from Google fills the business name and the city (and
- * state). Anything Google did not return keeps what the form already had.
+ * Picking a Google listing fills the business name and city when available.
  */
 export function applyPlaceSelection(f: Form, place: PlaceSelection): Form {
   return {
@@ -56,8 +42,6 @@ export function applyPlaceSelection(f: Form, place: PlaceSelection): Form {
     businessName: place.name || f.businessName,
     googlePlaceId: place.placeId,
     city: place.address.city || f.city,
-    addrCity: place.address.city || f.addrCity,
-    state: place.address.state || f.state,
   };
 }
 
@@ -91,12 +75,9 @@ function readMarketingPayload() {
   if (typeof window === 'undefined') return {};
   const params = new URLSearchParams(window.location.search);
   const get = (name: string) => params.get(name)?.trim() || undefined;
-  const hasPilotParam = params.has('pilot');
-  if (hasPilotParam) params.delete('pilot');
-  const sanitizedSearch = hasPilotParam
-    ? (params.size > 0 ? `?${params.toString()}` : '')
-    : window.location.search;
-  const landingPath = `${window.location.pathname}${sanitizedSearch}`;
+  params.delete('pilot');
+  params.set('offer', 'paid_checkout');
+  const landingPath = `${window.location.pathname}?${params}`;
 
   return {
     source: get('source_page') || get('source') || 'app_contacto',
@@ -106,14 +87,12 @@ function readMarketingPayload() {
     utmCampaign: get('utm_campaign'),
     utmTerm: get('utm_term'),
     utmContent: get('utm_content'),
-    offer: get('offer') || 'trial_checkout',
-    metadata: {
-      source_cluster: get('source_cluster') || null,
-      cta_context: get('cta_context') || null,
-      language: get('language') || 'es',
-      referrer: document.referrer || null,
-      landing_url: hasPilotParam ? `${window.location.origin}${landingPath}` : window.location.href,
-    },
+    offer: 'paid_checkout',
+    source_cluster: get('source_cluster'),
+    cta_context: get('cta_context'),
+    language: get('language') === 'en' ? 'en' : 'es',
+    referrer: document.referrer || undefined,
+    landing_url: `${window.location.origin}${landingPath}`,
   };
 }
 
@@ -129,10 +108,12 @@ export function needsMapsGate(form: Pick<Form, 'googlePlaceId'>, confirmedOnMaps
   return !form.googlePlaceId && !confirmedOnMaps;
 }
 
-export default function ContactoForm({ pilotOffer }: { pilotOffer: boolean }) {
+export default function ContactoForm({ language = 'es' }: { language?: 'es' | 'en' }) {
+  const en = language === 'en';
+  const offer = orderOffer[language];
   const [form, setForm] = useState<Form>(EMPTY);
   const [error, setError] = useState('');
-  const [loginUrl, setLoginUrl] = useState('');
+  const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [mapsGate, setMapsGate] = useState(false);
   const confirmedOnMapsRef = useRef(false);
@@ -151,7 +132,7 @@ export default function ContactoForm({ pilotOffer }: { pilotOffer: boolean }) {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const get = (name: string) => params.get(name)?.trim() || undefined;
-    const properties: Record<string, unknown> = { pilot: pilotOffer };
+    const properties: Record<string, unknown> = { offer: 'paid_checkout' };
     const utmSource = get('utm_source');
     const utmMedium = get('utm_medium');
     const utmCampaign = get('utm_campaign');
@@ -161,7 +142,7 @@ export default function ContactoForm({ pilotOffer }: { pilotOffer: boolean }) {
     if (utmCampaign) properties.utm_campaign = utmCampaign;
     if (utmContent) properties.utm_content = utmContent;
     track('signup_page_view', properties);
-  }, [pilotOffer]);
+  }, []);
 
   function markFormStarted() {
     if (formStartedRef.current) return;
@@ -212,8 +193,7 @@ export default function ContactoForm({ pilotOffer }: { pilotOffer: boolean }) {
 
   // Picking the restaurant from Google is what captures its Place ID — the same
   // widget the dashboard uses (see components/GooglePlaceSearch.tsx). The city
-  // and state Google returns prefill the address block; anything the guest has
-  // already typed wins.
+  // from Google fills the city field when available.
   function handlePlaceSelected(place: PlaceSelection) {
     if (!placeSelectedRef.current) {
       placeSelectedRef.current = true;
@@ -224,83 +204,55 @@ export default function ContactoForm({ pilotOffer }: { pilotOffer: boolean }) {
     setForm((f) => applyPlaceSelection(f, place));
   }
 
-  // Everyone who submits this form is provisioned immediately: the restaurant
-  // is live with a 30-day trial the moment the request lands. The API records
-  // the commercial lead as part of provisioning (no separate lead call), so we
-  // go straight to the activation request and then the welcome page.
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (loading || submitted) return;
     setError('');
-    setLoginUrl('');
     if (needsMapsGate(form, confirmedOnMapsRef.current)) {
       if (!mapsGate) track('signup_maps_gate', { choice: 'shown' });
       setMapsGate(true);
       return;
     }
     if (!form.city.trim()) {
-      // The city is hidden while Google supplies it; if it did not, ask now.
       setCityRevealed(true);
-      setError('Escribe tu ciudad.');
+      setError(en ? 'Enter your city.' : 'Escribe tu ciudad.');
       return;
     }
     setLoading(true);
     track('signup_submit', { has_place_id: Boolean(form.googlePlaceId) });
 
+    const submitError = en
+      ? 'We could not send your request. Please try again.'
+      : 'No pudimos enviar tu solicitud. Intenta de nuevo.';
     try {
-      const shippingAddress = form.line1.trim()
-        ? {
-            line1: form.line1,
-            line2: form.line2 || undefined,
-            city: form.addrCity || form.city || undefined,
-            state: form.state || undefined,
-            postalCode: form.postalCode || undefined,
-            notes: form.notes || undefined,
-          }
-        : undefined;
-
-      const res = await fetch('/api/signup/create-checkout', {
+      const res = await fetch('/api/leads/create', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           businessName: form.businessName,
-          contactName: form.contactName,
+          name: form.contactName,
           email: form.email,
           phone: form.phone,
           city: form.city,
-          password: form.password,
-          googlePlaceId: form.googlePlaceId || undefined,
-          locationsBand: form.locationsBand || undefined,
-          teamMode: form.teamMode || undefined,
-          analyticsSessionId: getSessionId() ?? undefined,
           ...readMarketingPayload(),
-          ...(shippingAddress ? { shippingAddress } : {}),
+          metadata: {
+            google_place_id: form.googlePlaceId || undefined,
+            locations_band: form.locationsBand,
+            team_mode: form.teamMode,
+          },
         }),
       });
       const data = await res.json();
-      if (!res.ok || !data.url) {
+      if (!res.ok || !data.ok) {
         track('signup_submit_failed', { status: res.status });
-        const friendly =
-          res.status >= 500
-            ? 'No pudimos activar tu cuenta en este momento. Inténtalo de nuevo en unos minutos o escríbenos por WhatsApp.'
-            : data.error || 'No pudimos activar tu cuenta. Revisa los datos e intenta de nuevo.';
-        setError(friendly);
-        if (typeof data.loginUrl === 'string') setLoginUrl(data.loginUrl);
-        setLoading(false);
+        setError(submitError);
         return;
       }
-      const fbq = (window as unknown as { fbq?: (...args: unknown[]) => void }).fbq;
-      if (fbq) {
-        fbq('trackCustom', pilotOffer ? 'PilotStarted' : 'TrialStarted', {
-          value: 0,
-          currency: 'MXN',
-        });
-      }
-      // replace, not href: Back from /bienvenida must not land on the filled form
-      // (4 of 11 trials did, one re-submitted into a 409).
-      window.location.replace(data.url);
+      setSubmitted(true);
     } catch {
       track('signup_submit_failed', { status: null, network: true });
-      setError('Error de red. Intenta de nuevo.');
+      setError(submitError);
+    } finally {
       setLoading(false);
     }
   }
@@ -325,7 +277,7 @@ export default function ContactoForm({ pilotOffer }: { pilotOffer: boolean }) {
         padding: '1rem 1rem 2rem',
         fontFamily: 'var(--font-sans, -apple-system, BlinkMacSystemFont, sans-serif)',
       }}>
-        <div style={{ maxWidth: 640, margin: '0 auto' }}>
+        <div lang={language} style={{ maxWidth: 640, margin: '0 auto' }}>
           {/* Header: kept short so the first form field is on screen on a phone. */}
           <div style={{ textAlign: 'center', marginBottom: '1rem' }}>
             <img
@@ -341,18 +293,18 @@ export default function ContactoForm({ pilotOffer }: { pilotOffer: boolean }) {
               letterSpacing: '-0.02em',
               margin: '0 0 0.4rem',
             }}>
-              {pilotOffer
-                ? 'Piloto fundador: empieza por $0 hoy'
-                : 'Más reseñas en Google, todos los días.'}
+              {offer.title}
             </h1>
             <p style={{ color: 'var(--text-muted, #57534e)', fontSize: '0.95rem', margin: 0 }}>
-              {pilotOffer
-                ? 'Piloto fundador: $0 hoy · 30 días gratis. Las tarjetas NFC se envían cuando decides continuar.'
-                : '30 días gratis. Sin tarjeta. Listo en 2 minutos.'}
+              {offer.price}
             </p>
           </div>
 
+          {submitted && (
+            <p role="status">{en ? 'Request sent. We’ll contact you about payment.' : 'Solicitud enviada. Te contactaremos para coordinar el pago.'}</p>
+          )}
           <form
+            hidden={submitted}
             onSubmit={handleSubmit}
             onFocusCapture={handleFormFocus}
             onInputCapture={markFormStarted}
@@ -363,57 +315,58 @@ export default function ContactoForm({ pilotOffer }: { pilotOffer: boolean }) {
               boxShadow: '8px 8px 0px rgba(0,0,0,0.06)',
             }}
           >
-            <Field label="Busca tu negocio en Google">
+            <Field label={en ? 'Find your business on Google' : 'Busca tu negocio en Google'}>
               <GooglePlaceSearch
                 value={form.businessName}
                 onChange={(v) => update('businessName', v)}
                 onSelect={handlePlaceSelected}
                 inputId={FIRST_FIELD_ID}
                 city={form.city}
+                language={language}
                 required
-                placeholder="Nombre de tu negocio"
+                placeholder={en ? 'Your business name' : 'Nombre de tu negocio'}
                 style={inputStyle}
               />
               {form.googlePlaceId && (
                 <small style={{ fontSize: '0.7rem', color: '#16a34a', marginTop: 4, display: 'block' }}>
-                  ✓ Ubicación verificada en Google
+                  {en ? '✓ Location verified on Google' : '✓ Ubicación verificada en Google'}
                 </small>
               )}
             </Field>
             {cityRevealed && (
-              <Field label="Ciudad">
+              <Field label={en ? 'City' : 'Ciudad'}>
                 <input
                   required
                   autoComplete="address-level2"
                   value={form.city}
                   onChange={(e) => update('city', e.target.value)}
-                  placeholder="Ciudad"
+                  placeholder={en ? 'City' : 'Ciudad'}
                   style={inputStyle}
                 />
               </Field>
             )}
             <ChoiceGroup
-              legend="¿Cuántas sucursales tienes?"
+              legend={en ? 'How many locations do you have?' : '¿Cuántas sucursales tienes?'}
               name="locationsBand"
               value={form.locationsBand}
-              options={LOCATION_OPTIONS}
+              options={LOCATION_OPTIONS[language]}
               onChange={(v) => pickShape('locationsBand', v)}
             />
             <ChoiceGroup
-              legend="¿Quién atiende a tus clientes?"
+              legend={en ? 'Who serves your guests?' : '¿Quién atiende a tus clientes?'}
               name="teamMode"
               value={form.teamMode}
-              options={TEAM_OPTIONS}
+              options={TEAM_OPTIONS[language]}
               onChange={(v) => pickShape('teamMode', v)}
             />
 
-            <Field label="Tu nombre">
+            <Field label={en ? 'Your name' : 'Nombre'}>
               <input
                 required
                 autoComplete="name"
                 value={form.contactName}
                 onChange={(e) => update('contactName', e.target.value)}
-                placeholder="Nombre y apellido"
+                placeholder={en ? 'First and last name' : 'Nombre y apellido'}
                 style={inputStyle}
               />
             </Field>
@@ -435,82 +388,10 @@ export default function ContactoForm({ pilotOffer }: { pilotOffer: boolean }) {
                 autoComplete="email"
                 value={form.email}
                 onChange={(e) => update('email', e.target.value)}
-                placeholder="tu@email.com"
+                placeholder={en ? 'you@email.com' : 'tu@email.com'}
                 style={inputStyle}
               />
             </Field>
-            <Field label="Contraseña (para tu panel)">
-              <input
-                required
-                type="password"
-                autoComplete="new-password"
-                minLength={8}
-                value={form.password}
-                onChange={(e) => update('password', e.target.value)}
-                placeholder="Mínimo 8 caracteres"
-                style={inputStyle}
-              />
-            </Field>
-
-            {/* Self-serve trials are QR-only; only founder pilots still collect a card address. */}
-            {pilotOffer && (<>
-            <Divider />
-            <details style={{ marginBottom: '1.25rem' }}>
-              <summary style={{
-                cursor: 'pointer',
-                fontSize: '0.65rem',
-                fontWeight: 700,
-                letterSpacing: '0.15em',
-                textTransform: 'uppercase',
-                color: 'var(--text-dim, #a8a29e)',
-              }}>
-                Dirección para tarjetas NFC (opcional)
-              </summary>
-              <p style={{ fontSize: '0.85rem', color: 'var(--text-muted, #57534e)', margin: '1rem 0' }}>
-                Las tarjetas NFC se envían cuando decides continuar. Puedes dejarla en blanco ahora.
-              </p>
-              <Field label="Dirección">
-                <input
-                  value={form.line1}
-                  onChange={(e) => update('line1', e.target.value)}
-                  placeholder="Calle y número"
-                  style={inputStyle}
-                />
-              </Field>
-              <Field label="Colonia / interior (opcional)">
-                <input
-                  value={form.line2}
-                  onChange={(e) => update('line2', e.target.value)}
-                  placeholder="Colonia, depto, referencias"
-                  style={inputStyle}
-                />
-              </Field>
-              <Row>
-                <Field label="Ciudad">
-                  <input
-                    value={form.addrCity}
-                    onChange={(e) => update('addrCity', e.target.value)}
-                    style={inputStyle}
-                  />
-                </Field>
-                <Field label="Estado">
-                  <input
-                    value={form.state}
-                    onChange={(e) => update('state', e.target.value)}
-                    style={inputStyle}
-                  />
-                </Field>
-                <Field label="CP">
-                  <input
-                    value={form.postalCode}
-                    onChange={(e) => update('postalCode', e.target.value)}
-                    style={inputStyle}
-                  />
-                </Field>
-              </Row>
-            </details>
-            </>)}
-
             {mapsGate && (
               <div role="alert" style={{
                 padding: '0.9rem',
@@ -519,8 +400,8 @@ export default function ContactoForm({ pilotOffer }: { pilotOffer: boolean }) {
                 background: '#fef3c7',
                 color: 'var(--text-main, #1c1917)',
               }}>
-                <p style={{ margin: '0 0 0.25rem', fontWeight: 800 }}>Necesitas estar en Google Maps.</p>
-                <p style={{ margin: '0 0 0.75rem', fontSize: '0.85rem' }}>Elígelo de la lista de arriba.</p>
+                <p style={{ margin: '0 0 0.25rem', fontWeight: 800 }}>{en ? 'Your business needs to be on Google Maps.' : 'Necesitas estar en Google Maps.'}</p>
+                <p style={{ margin: '0 0 0.75rem', fontSize: '0.85rem' }}>{en ? 'Choose it from the list above.' : 'Elígelo de la lista de arriba.'}</p>
                 <a
                   href={GOOGLE_PROFILE_CREATE_URL}
                   target="_blank"
@@ -528,7 +409,7 @@ export default function ContactoForm({ pilotOffer }: { pilotOffer: boolean }) {
                   onClick={() => track('signup_maps_gate', { choice: 'create_profile' })}
                   style={{ display: 'block', minHeight: 44, padding: '0.7rem', textAlign: 'center', background: 'var(--text-main, #1c1917)', color: '#fff', fontWeight: 700, textDecoration: 'none', boxSizing: 'border-box' }}
                 >
-                  Crear mi perfil gratis
+                  {en ? 'Create my free Google profile' : 'Crear mi perfil gratis'}
                 </a>
                 <button
                   type="button"
@@ -540,7 +421,7 @@ export default function ContactoForm({ pilotOffer }: { pilotOffer: boolean }) {
                   }}
                   style={{ display: 'block', width: '100%', minHeight: 44, marginTop: '0.5rem', padding: '0.7rem', background: 'transparent', border: '1px solid var(--border-dark, #1c1917)', color: 'inherit', font: 'inherit', fontWeight: 600, cursor: 'pointer' }}
                 >
-                  Ya estoy en Google, continuar
+                  {en ? 'Continue with my Google listing' : 'Ya estoy en Google, continuar'}
                 </button>
               </div>
             )}
@@ -556,19 +437,15 @@ export default function ContactoForm({ pilotOffer }: { pilotOffer: boolean }) {
                 fontWeight: 500,
               }}>
                 {error}
-                {loginUrl && (
-                  <>
-                    {' '}
-                    <a href={loginUrl} style={{ color: '#b91c1c', fontWeight: 700, textDecoration: 'underline' }}>
-                      Iniciar sesión
-                    </a>
-                  </>
-                )}
               </div>
             )}
 
+            <p style={{ fontSize: '0.85rem', color: 'var(--text-muted, #57534e)', lineHeight: 1.5 }}>
+              {offer.refund}
+            </p>
             <button
               type="submit"
+              hidden={mapsGate}
               disabled={loading}
               style={{
                 width: '100%',
@@ -587,22 +464,21 @@ export default function ContactoForm({ pilotOffer }: { pilotOffer: boolean }) {
               }}
             >
               {loading
-                ? (pilotOffer ? 'ACTIVANDO TU PILOTO…' : 'ACTIVANDO TU CUENTA…')
-                : (pilotOffer ? 'ACTIVAR MI PILOTO GRATIS' : 'Crear mi cuenta gratis')}
+                ? (en ? 'Sending…' : 'Enviando…')
+                : (en ? 'Send order request' : 'Solicitar pedido')}
             </button>
 
-            <p style={{ fontSize: '0.75rem', color: 'var(--text-dim, #a8a29e)', textAlign: 'center', marginTop: '1rem', lineHeight: 1.5 }}>
-              {pilotOffer
-                ? 'No necesitas tarjeta. Cuando terminen tus 30 días, tú decides si continúas.'
-                : 'Después de 30 días, MX$700/mes por sucursal si decides continuar.'}{' '}
-              Al continuar aceptas la{' '}
-              <a href="/privacy" style={{ color: '#1c1917', fontWeight: 700 }}>Política de Privacidad</a>, los{' '}
-              <a href="/terms" style={{ color: '#1c1917', fontWeight: 700 }}>Términos</a> y la{' '}
-              <a href="/cookies" style={{ color: '#1c1917', fontWeight: 700 }}>Política de Cookies</a>.
+            <p style={{ fontSize: '0.75rem', color: 'var(--text-muted, #57534e)', textAlign: 'center', marginTop: '1rem', lineHeight: 1.5 }}>
+              {en ? 'You accept our ' : 'Aceptas la '}
+              <a href="/privacy" style={{ color: '#1c1917', fontWeight: 700 }}>{en ? 'Privacy Policy' : 'Política de Privacidad'}</a>
+              {en ? ', our ' : ', los '}
+              <a href="/terms" style={{ color: '#1c1917', fontWeight: 700 }}>{en ? 'Terms' : 'Términos'}</a>
+              {en ? ' and our ' : ' y las '}
+              <a href="/cookies" style={{ color: '#1c1917', fontWeight: 700 }}>{en ? 'Cookie Policy' : 'Cookies'}</a>.
             </p>
           </form>
 
-          {!pilotOffer && <ProofBlock />}
+          <ProofBlock en={en} />
         </div>
       </div>
     </>
@@ -614,7 +490,7 @@ export default function ContactoForm({ pilotOffer }: { pilotOffer: boolean }) {
  * below it so the form is the first thing on screen and the evidence is one
  * scroll away.
  */
-function ProofBlock() {
+function ProofBlock({ en }: { en: boolean }) {
   return (
         <div style={{
           background: 'var(--panel-bg, #ffffff)',
@@ -626,7 +502,7 @@ function ProofBlock() {
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: '1rem' }}>
             <img
               src="/contacto/guest-choice-mobile.webp"
-              alt="Pantalla del cliente: califica y elige Google o comentario privado"
+              alt={en ? 'Guests can rate and choose Google or a private note' : 'El cliente califica y elige Google o un comentario privado'}
               width={96}
               height={208}
               style={{
@@ -651,17 +527,17 @@ function ProofBlock() {
                 {'< 1 → 3–8'}
               </div>
               <p style={{ fontSize: '0.85rem', color: 'var(--text-muted, #57534e)', margin: '0.4rem 0 0', lineHeight: 1.4 }}>
-                reseñas nuevas en Google al día, por restaurante.
+                {en ? 'new Google reviews per restaurant per day.' : 'reseñas nuevas en Google al día, por restaurante.'}
               </p>
               <p style={{ fontSize: '0.72rem', color: 'var(--text-dim, #a8a29e)', margin: '0.5rem 0 0', lineHeight: 1.4 }}>
-                11 restaurantes reales, antes vs. después.{' '}
+                {en ? 'Before and after across 11 restaurants.' : '11 restaurantes reales.'}{' '}
                 <a
                   href="https://ratetapmx.com/methodology#velocity"
                   target="_blank"
                   rel="noopener"
                   style={{ color: 'var(--text-muted, #57534e)', fontWeight: 700, textDecoration: 'underline' }}
                 >
-                  Cómo lo medimos
+                  {en ? 'How we measured it' : 'Cómo medimos'}
                 </a>
               </p>
             </div>
@@ -674,9 +550,9 @@ function ProofBlock() {
             marginTop: '1.25rem',
           }}>
             {[
-              { n: '1', label: 'Tu cliente escanea tu QR' },
-              { n: '2', label: 'Califica en 2 toques' },
-              { n: '3', label: 'Elige Google o nota privada' },
+              { n: '1', label: en ? 'Your guest scans your QR' : 'Tu cliente escanea tu QR' },
+              { n: '2', label: en ? 'Rates in 2 taps' : 'Califica en 2 toques' },
+              { n: '3', label: en ? 'Chooses Google or a private note' : 'Elige Google o nota privada' },
             ].map((step) => (
               <div key={step.n} style={{ textAlign: 'center' }}>
                 <div style={{
@@ -723,16 +599,29 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-const LOCATION_OPTIONS: { value: LocationsBand; label: string }[] = [
-  { value: '1', label: '1' },
-  { value: '2-5', label: '2 a 5' },
-  { value: '6+', label: '6 o más' },
-];
+const LOCATION_OPTIONS: Record<'es' | 'en', { value: LocationsBand; label: string }[]> = {
+  es: [
+    { value: '1', label: '1' },
+    { value: '2-5', label: '2 a 5' },
+    { value: '6+', label: '6 o más' },
+  ],
+  en: [
+    { value: '1', label: '1' },
+    { value: '2-5', label: '2 to 5' },
+    { value: '6+', label: '6 or more' },
+  ],
+};
 
-const TEAM_OPTIONS: { value: TeamMode; label: string }[] = [
-  { value: 'solo', label: 'Solo yo' },
-  { value: 'team', label: 'Tengo meseros' },
-];
+const TEAM_OPTIONS: Record<'es' | 'en', { value: TeamMode; label: string }[]> = {
+  es: [
+    { value: 'solo', label: 'Solo yo' },
+    { value: 'team', label: 'Tengo meseros' },
+  ],
+  en: [
+    { value: 'solo', label: 'Just me' },
+    { value: 'team', label: 'I have servers' },
+  ],
+};
 
 // Tap-only required choice: real radio inputs (native `required`, keyboard and
 // screen-reader support) styled as large touch buttons.
@@ -803,18 +692,6 @@ function ChoiceGroup<V extends string>({
       </div>
     </fieldset>
   );
-}
-
-function Row({ children }: { children: React.ReactNode }) {
-  return (
-    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.75rem' }}>
-      {children}
-    </div>
-  );
-}
-
-function Divider() {
-  return <div style={{ borderTop: '1px solid var(--panel-border, #e7e5e4)', margin: '1.5rem 0 1.25rem' }} />;
 }
 
 const inputStyle: React.CSSProperties = {

@@ -14,6 +14,7 @@ CONTENT_PATH = ROOT / "content" / "blog" / "posts.json"
 SITEMAP_PATH = ROOT / "sitemap.xml"
 
 SITE_DOMAIN = "https://ratetapmx.com"
+PAID_CONTACT_URL = "https://app.ratetapmx.com/contacto?offer=paid_checkout"
 LOGO_URL = f"{SITE_DOMAIN}/assets/logo-new-small.webp"
 OG_IMAGE_URL = f"{SITE_DOMAIN}/assets/og-image.png"
 
@@ -56,7 +57,7 @@ LOCALE_CONFIG = {
             "RateTap turns the advice into an operating system: instant private feedback, "
             "an easy Google review option for every guest, and server-level accountability."
         ),
-        "hub_cta_primary": "Book a demo",
+        "hub_cta_primary": "Start RateTap",
         "hub_cta_secondary": "See the platform",
         "hub_cta_secondary_href": "../restaurant-review-management-software",
         "hub_chips": ["Google reviews", "Restaurant reputation", "Staff accountability"],
@@ -109,7 +110,7 @@ LOCALE_CONFIG = {
             "RateTap convierte la estrategia en operación: feedback privado en tiempo real, "
             "opción fácil de reseña en Google para todos y seguimiento por mesero."
         ),
-        "hub_cta_primary": "Agendar demo",
+        "hub_cta_primary": "Contratar RateTap",
         "hub_cta_secondary": "Ver la plataforma",
         "hub_cta_secondary_href": "../software-gestion-resenas-restaurantes",
         "hub_chips": ["Reseñas en Google", "Reputación del restaurante", "Responsabilidad del staff"],
@@ -617,7 +618,7 @@ def render_index(posts: list[dict], locale: str) -> str:
                 </div>
                 <div class="blog-featured-actions">
                     <a class="btn btn-primary" href="{escape(featured_variant['slug'])}">{escape(cfg['featured_primary_label'])}</a>
-                    <a class="btn btn-secondary" href="../demo">{escape(cfg['hub_cta_primary'])}</a>
+                    <a class="btn btn-secondary" href="{escape(f'{PAID_CONTACT_URL}&language={locale}')}">{escape(cfg['hub_cta_primary'])}</a>
                 </div>
             </div>
         </div>
@@ -642,7 +643,7 @@ def render_index(posts: list[dict], locale: str) -> str:
         </div>
     </section>
 
-{render_cta_band(cfg['hub_cta_title'], cfg['hub_cta_body'], '../demo', cfg['hub_cta_primary'])}
+{render_cta_band(cfg['hub_cta_title'], cfg['hub_cta_body'], f'{PAID_CONTACT_URL}&language={locale}', cfg['hub_cta_primary'])}
     </main>
     {render_footer(locale, alt_lang_url, 'blog')}
     <script src="{asset_prefix}script.js"></script>

@@ -116,24 +116,6 @@
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
-  <!-- Demo -->
-  <url>
-    <loc>https://ratetapmx.com/demo</loc>
-    <xhtml:link rel="alternate" hreflang="en-US" href="https://ratetapmx.com/demo"/>
-    <xhtml:link rel="alternate" hreflang="es-MX" href="https://ratetapmx.com/es/demo"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://ratetapmx.com/demo"/>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://ratetapmx.com/es/demo</loc>
-    <xhtml:link rel="alternate" hreflang="en-US" href="https://ratetapmx.com/demo"/>
-    <xhtml:link rel="alternate" hreflang="es-MX" href="https://ratetapmx.com/es/demo"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://ratetapmx.com/demo"/>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-
   <!-- ROI Calculator -->
   <url>
     <loc>https://ratetapmx.com/roi-calculator</loc>
@@ -366,14 +348,6 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://ratetapmx.com/new-restaurant"/>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
-  </url>
-
-  <!-- Contacto (Meta Ads Landing Page) -->
-  <url>
-    <loc>https://ratetapmx.com/contacto</loc>
-    <lastmod>2026-03-31</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
   </url>
 
   <!-- Mejorar Calificación Google Restaurante (High-Intent SEO) -->

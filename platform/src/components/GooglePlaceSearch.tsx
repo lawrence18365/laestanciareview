@@ -45,6 +45,7 @@ interface Props {
   required?: boolean;
   autoComplete?: string;
   style?: React.CSSProperties;
+  language?: 'es' | 'en';
   /** City the caller already knows; the server adds it when it retries a search. */
   city?: string;
 }
@@ -84,6 +85,7 @@ function BrowserPlaceSearch({
   required,
   autoComplete = 'off',
   style,
+  language = 'es',
 }: Props) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const ready = useRef(false);
@@ -137,7 +139,7 @@ function BrowserPlaceSearch({
       <Script
         id="google-places"
         strategy="afterInteractive"
-        src={`https://maps.googleapis.com/maps/api/js?key=${GOOGLE_PLACES_BROWSER_KEY}&libraries=places&language=es&region=MX`}
+        src={`https://maps.googleapis.com/maps/api/js?key=${GOOGLE_PLACES_BROWSER_KEY}&libraries=places&language=${language}&region=MX`}
         onLoad={() => window.dispatchEvent(new Event(GMAPS_EVENT))}
       />
       <input
@@ -155,7 +157,7 @@ function BrowserPlaceSearch({
         style={style}
         autoComplete={autoComplete}
       />
-      <PlaceSearchStatus status="idle" />
+      <PlaceSearchStatus status="idle" language={language} />
     </>
   );
 }
@@ -198,13 +200,17 @@ export const PLACE_SEARCH_HELPER = 'Solo el nombre, sin dirección';
 export const PLACE_SEARCH_EMPTY = 'No lo encontramos. Escribe solo el nombre de tu negocio.';
 
 /** Line under the input: the helper while idle, else what the search is doing. */
-export function PlaceSearchStatus({ status }: { status: 'idle' | 'loading' | 'empty' | 'error' }) {
+export function PlaceSearchStatus({ status, language = 'es' }: {
+  status: 'idle' | 'loading' | 'empty' | 'error';
+  language?: 'es' | 'en';
+}) {
+  const en = language === 'en';
   return (
     <p role="status" style={{ margin: '0.3rem 0 0', fontSize: '0.8rem', opacity: 0.7 }}>
-      {status === 'idle' && PLACE_SEARCH_HELPER}
-      {status === 'loading' && 'Buscando en Google...'}
-      {status === 'empty' && PLACE_SEARCH_EMPTY}
-      {status === 'error' && 'No pudimos buscar ahora. Escribe el nombre a mano.'}
+      {status === 'idle' && (en ? 'Enter the name only' : PLACE_SEARCH_HELPER)}
+      {status === 'loading' && (en ? 'Searching Google…' : 'Buscando en Google...')}
+      {status === 'empty' && (en ? 'No results. Enter your business name.' : PLACE_SEARCH_EMPTY)}
+      {status === 'error' && (en ? 'Search is unavailable. Enter your business name.' : 'No pudimos buscar ahora. Escribe el nombre a mano.')}
     </p>
   );
 }
@@ -224,6 +230,7 @@ function ServerPlaceSearch({
   autoComplete = 'off',
   style,
   city,
+  language = 'es',
 }: Props) {
   const [results, setResults] = useState<ServerResult[]>([]);
   const [status, setStatus] = useState<'idle' | 'loading' | 'empty' | 'error'>('idle');
@@ -301,7 +308,7 @@ function ServerPlaceSearch({
         autoComplete={autoComplete}
       />
       {results.length > 0 && (
-        <ul aria-label="Resultados de Google" style={listStyle}>
+        <ul aria-label={language === 'en' ? 'Google results' : 'Resultados de Google'} style={listStyle}>
           {results.map((r, i) => (
             <li key={r.placeId}>
               <button
@@ -316,7 +323,7 @@ function ServerPlaceSearch({
           ))}
         </ul>
       )}
-      <PlaceSearchStatus status={status} />
+      <PlaceSearchStatus status={status} language={language} />
     </div>
   );
 }

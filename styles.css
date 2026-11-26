@@ -1099,7 +1099,7 @@ body .rt-stat .n {
         line-height: 1;
     }
 
-    .nav-actions .btn.btn-primary {
+    .nav-actions [data-funnel-context="nav"] {
         padding: 0.66rem 1rem !important;
         font-size: 0.9rem !important;
         min-height: 42px;
@@ -1190,7 +1190,7 @@ body .rt-stat .n {
         height: 50px;
     }
 
-    .nav-actions .btn.btn-primary {
+    .nav-actions [data-funnel-context="nav"] {
         padding: 0.62rem 0.82rem !important;
         font-size: 0.82rem !important;
     }
@@ -1575,6 +1575,8 @@ body .rt-stat .n {
     z-index: 1000;
     box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.05);
 }
+
+.mobile-sticky-cta[hidden] { display: none; }
 
 .mobile-sticky-cta-btn {
     width: 100%;
@@ -2004,8 +2006,9 @@ html.reveal-enabled .reveal.revealed {
 .navbar--hero .nav-lang-toggle { color: rgba(255, 255, 255, 0.92) !important; }
 .navbar--hero .nav-link:hover,
 .navbar--hero .nav-lang-toggle:hover { color: #fff !important; }
-.navbar--hero .nav-actions .btn.btn-primary {
+.navbar--hero .nav-actions [data-funnel-context="nav"] {
     background: rgba(255, 255, 255, 0.1);
+    color: #fff;
     border: 1px solid rgba(255, 255, 255, 0.45);
     box-shadow: none;
 }
@@ -2067,7 +2070,7 @@ body:has(.hero:is([data-photo-hero], .hero--photo)).has-mobile-sticky-cta { padd
 @media (max-width: 360px) {
     .navbar--hero .nav-brand { min-width: 68px; }
     .navbar--hero .nav-wordmark { font-size: 1.16rem; }
-    .navbar--hero .nav-actions .btn.btn-primary { padding-inline: 0.58rem !important; font-size: 0.74rem !important; }
+    .navbar--hero .nav-actions [data-funnel-context="nav"] { padding-inline: 0.58rem !important; font-size: 0.74rem !important; }
     .hero:is([data-photo-hero], .hero--photo) { padding-top: 112px; }
     .hero:is([data-photo-hero], .hero--photo) h1 { font-size: 2.2rem; }
 }
@@ -2410,7 +2413,7 @@ html.reveal-enabled .proof-card:not(.revealed) .proof-dot.is-on { background: va
 
 /* --- Shared nav bits so the canonical nav needs no inline styles (homepage inline values kept) --- */
 .nav-actions .nav-lang-toggle { display: flex; align-items: center; gap: 0.5rem; margin-right: 1.5rem; }
-.nav-actions .btn.btn-primary { padding: 0.7rem 1.8rem; font-size: 0.9rem; }
+.nav-actions [data-funnel-context="nav"] { padding: 0.7rem 1.8rem; font-size: 0.9rem; }
 
 /* --- Stacked columns on small screens --- */
 @media (max-width: 768px) {
